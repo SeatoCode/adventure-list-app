@@ -1,0 +1,1311 @@
+[
+ {
+  "id": "bents-basin",
+  "name": "Bents Basin SCA",
+  "region": "Sydney and Blue Mountains",
+  "cost": "paid",
+  "sum": "Bush camping beside the Nepean River at Greendale, about an hour from Camden, with hot showers and a camp kitchen.",
+  "facts": {
+   "Sites": "Tent, camper trailer, caravan or beside your vehicle",
+   "Cost": "Camping fee at booking, plus $8 park entry per vehicle per day",
+   "Gate": "Locked 6pm (May to Aug) or 8pm (Sep to Apr)",
+   "Check in/out": "2pm / 10am"
+  },
+  "has": [
+   "Hot showers and toilets",
+   "Electric and unpowered sites",
+   "Barbecues, picnic tables, camp kitchen",
+   "Quiet after 10pm"
+  ],
+  "do": [
+   "Walk the Caleys Lookout track",
+   "Paddle, canoe or kayak on the Basin",
+   "Fish and barbecue by the water",
+   "Lifeguards patrol only in the Christmas school holidays"
+  ],
+  "bring": "Drinking water, firewood, camping gear. No pets allowed.",
+  "near": {},
+  "url": "https://www.nationalparks.nsw.gov.au/camping-and-accommodation/campgrounds/bents-basin-campground",
+  "warn": "May close for bad weather or fire danger.",
+  "tab": "camping",
+  "lat": -33.99,
+  "lon": 150.59
+ },
+ {
+  "id": "jones-bridge",
+  "name": "Jones Bridge Campground",
+  "region": "Snowy and Monaro",
+  "cost": "free",
+  "sum": "Free riverside camp at Blowering near Tumut, with a two-night stay limit.",
+  "facts": {
+   "Where": "West Blowering Rd, Wereboldera (near Tumut)",
+   "Stay": "Maximum 48 hours (2 nights)",
+   "Cost": "Free (community listing)",
+   "Sites": "Caravans and camper trailers listed"
+  },
+  "has": [
+   "Campground on both sides of the river",
+   "Fires allowed when no ban applies (listing)"
+  ],
+  "do": [
+   "Swimming and fishing on the river and Blowering Dam",
+   "Walking trails and biking nearby",
+   "Boat ramp nearby"
+  ],
+  "bring": "Check the stay limit and fire rules on arrival. I couldn't find an official page, so details come from a community listing.",
+  "near": {
+   "hikes": [
+    "thermal-pool",
+    "blue-waterholes"
+   ]
+  },
+  "url": "https://www.exploroz.com/places/274132/nsw+jones-bridge-campground",
+  "urlLabel": "ExplorOz listing",
+  "warn": "Longer drive to the Kosciuszko walks (Yarrangobilly area), roughly 1 to 1.5 hours.",
+  "tab": "camping",
+  "lat": -35.4,
+  "lon": 148.1
+ },
+ {
+  "id": "neat-acres",
+  "name": "Neat Acres Farmhouse",
+  "region": "North Coast",
+  "cost": "paid",
+  "sum": "A five-bedroom farmhouse stay rather than a campground, kept on the camping layer of your map.",
+  "facts": {
+   "Type": "Accommodation (house)",
+   "Bedrooms": "Five"
+  },
+  "has": [
+   "Whole-house booking"
+  ],
+  "do": [
+   "Use as a base for group weekends"
+  ],
+  "bring": "I haven't researched this listing. Check the booking page for price, rules and location.",
+  "near": {},
+  "tab": "camping"
+ },
+ {
+  "id": "point-plomer",
+  "name": "Point Plomer campground",
+  "region": "North Coast",
+  "cost": "paid",
+  "sum": "Big beachside campground in Limeburners Creek National Park near Port Macquarie, with 84 sites.",
+  "facts": {
+   "Sites": "84 unpowered, marked sites",
+   "Cost": "$8 per vehicle per day, fees paid at booking",
+   "Check in/out": "After 2pm at the onsite office / before 10am",
+   "Fires": "Hired braziers only"
+  },
+  "has": [
+   "Toilets and showers",
+   "Picnic tables, boat ramp, bins",
+   "Remote, so arrive prepared"
+  ],
+  "do": [
+   "Swim at Barries Bay and a kid-friendly beach nearby",
+   "Surf, fish and walk",
+   "Birdwatching",
+   "Whale and dolphin spotting in winter and spring"
+  ],
+  "bring": "Drinking and cooking water and a fuel stove. No tarps on the grass.",
+  "near": {},
+  "url": "https://www.nationalparks.nsw.gov.au/camping-and-accommodation/campgrounds/point-plomer-campground",
+  "warn": "May close for bad weather or fire danger.",
+  "tab": "camping",
+  "lat": -31.39,
+  "lon": 152.97
+ },
+ {
+  "id": "bendeela",
+  "name": "Bendeela Recreation Area",
+  "region": "Southern Highlands and Shoalhaven",
+  "cost": "free",
+  "sum": "Free riverside camping on the Kangaroo River arm of Lake Yarrunga, known for wild wombats.",
+  "facts": {
+   "Distance": "About 150 km south of Sydney",
+   "Cost": "Free, with a small booking fee (about $6)",
+   "Managed": "WaterNSW",
+   "Facilities": "Basic, unpowered, no showers"
+  },
+  "has": [
+   "Toilet blocks in each section",
+   "Treated tap water",
+   "Open 24 hours, year round"
+  ],
+  "do": [
+   "Spot wombats at dusk",
+   "Swim, fish and canoe on the river",
+   "Walk and explore Kangaroo Valley"
+  ],
+  "bring": "Book ahead. Gas barbecues are not allowed during total fire bans, and wood fires have been reported as not allowed, so check the rules.",
+  "near": {
+   "hikes": [
+    "kangaroo-valley",
+    "fitzroy",
+    "nellies-glen",
+    "blue-pool"
+   ],
+   "food": [
+    "sara-dining"
+   ]
+  },
+  "url": "https://www.waternsw.com.au/nsw-dams/greater-sydney-dams/bendeela-recreation-area",
+  "urlLabel": "WaterNSW page",
+  "warn": "May close during flooding, or when Tallowa Dam is spilling.",
+  "tab": "camping",
+  "lat": -34.69,
+  "lon": 150.52
+ },
+ {
+  "id": "belanglo",
+  "name": "Belanglo State Forest",
+  "region": "Southern Highlands and Shoalhaven",
+  "cost": "free",
+  "sum": "Free pine forest camping just over an hour from Sydney. Dalys Clearing is the main camp.",
+  "facts": {
+   "Cost": "Free",
+   "Access": "Dirt roads, 2WD fine but take care after rain",
+   "Dogs": "Allowed on a lead",
+   "Facilities": "Barbecues and toilets"
+  },
+  "has": [
+   "Level camp spot among pines",
+   "Barbecue and toilet facilities"
+  ],
+  "do": [
+   "Campfire evenings when no fire ban applies",
+   "Forest walks and picnics"
+  ],
+  "bring": "All water and food. No shops or clean water supply.",
+  "near": {
+   "hikes": [
+    "fitzroy"
+   ],
+   "food": [
+    "bistro-sociale",
+    "fire-kitchen"
+   ]
+  },
+  "url": "https://www.forestrycorporation.com.au/visit/forests/belanglo",
+  "urlLabel": "Forestry Corporation page",
+  "warn": "Parts of the forest have closed before. Check the closures page first.",
+  "tab": "camping",
+  "lat": -34.55,
+  "lon": 150.37
+ },
+ {
+  "id": "wingello",
+  "name": "Wingello State Forest",
+  "region": "Southern Highlands and Shoalhaven",
+  "cost": "free",
+  "sum": "Free HQ Camp four kilometres from Wingello village, popular with mountain bikers.",
+  "facts": {
+   "Cost": "Free",
+   "Booking": "Not bookable, first come first served",
+   "Facilities": "Barbecues and toilets",
+   "Fires": "Only when no fire ban applies"
+  },
+  "has": [
+   "Surrounded by radiata pine forest",
+   "Recently upgraded adventure park area"
+  ],
+  "do": [
+   "Ride the mountain bike trails (Highland Trails club)",
+   "Walks through pine and hardwood forest"
+  ],
+  "bring": "Water and firewood where allowed.",
+  "near": {
+   "hikes": [
+    "fitzroy"
+   ],
+   "food": [
+    "bistro-sociale",
+    "fire-kitchen"
+   ]
+  },
+  "url": "https://www.forestrycorporation.com.au/visit/forests/wingello",
+  "urlLabel": "Forestry Corporation page",
+  "warn": "Check closures, as parts shut for plantation work.",
+  "tab": "camping",
+  "lat": -34.73,
+  "lon": 150.17
+ },
+ {
+  "id": "lake-yarrunga",
+  "name": "Lake Yarrunga (Kangaroo River)",
+  "region": "Southern Highlands and Shoalhaven",
+  "cost": "paid",
+  "sum": "Paddle-in riverside camps in Morton National Park, reached from Tallowa Dam.",
+  "facts": {
+   "Access": "Canoe or kayak from Tallowa Dam",
+   "Coverage": "No mobile signal from the dam onwards",
+   "Alerts": "Some sites closed after fire damage"
+  },
+  "has": [
+   "Peaceful riverside camping",
+   "Flat water, good for beginners"
+  ],
+  "do": [
+   "Paddle upstream towards Kangaroo Valley",
+   "Fish for bass and carp",
+   "Walk the 3.5 km Kangaroo River track to a secluded riverside picnic spot",
+   "Look for kingfishers and water dragons"
+  ],
+  "bring": "Paddling gear, water, offline maps.",
+  "near": {
+   "hikes": [
+    "kangaroo-valley",
+    "fitzroy"
+   ]
+  },
+  "url": "https://www.nationalparks.nsw.gov.au/camping-and-accommodation/campgrounds/lake-yarrunga-campgrounds-kangaroo-river",
+  "warn": "Check NPWS alerts before you go.",
+  "tab": "camping",
+  "lat": -34.72,
+  "lon": 150.35
+ },
+ {
+  "id": "ingar",
+  "name": "Ingar campground",
+  "region": "Sydney and Blue Mountains",
+  "cost": "free",
+  "sum": "Remote bush camp for eight tents in Blue Mountains National Park, reached on foot.",
+  "facts": {
+   "Sites": "8 unpowered, unmarked",
+   "Cost": "No camping fee, $6 booking fee",
+   "Access": "5 km Bedford Creek trail, or 13 km along Andersons trail",
+   "Safety": "Remote. File a trip intention form"
+  },
+  "has": [
+   "Toilets, barbecues, picnic tables"
+  ],
+  "do": [
+   "Swim, paddle or lilo in the dam on Ingar Creek",
+   "Walk or cycle the Wentworth Falls to Woodford trail",
+   "Combine with the Wentworth Pass loop"
+  ],
+  "bring": "All drinking and cooking water and firewood. Free personal locator beacon hire at the Blue Mountains Heritage Centre, Blackheath.",
+  "near": {
+   "hikes": [
+    "wentworth"
+   ]
+  },
+  "url": "https://www.nationalparks.nsw.gov.au/camping-and-accommodation/campgrounds/ingar-campground",
+  "warn": "Steep sections, impassable in wet weather. A fire ban alert was active when I checked.",
+  "tab": "camping",
+  "lat": -33.72,
+  "lon": 150.44
+ },
+ {
+  "id": "cathedral",
+  "name": "Cathedral Reserve Camping Grounds",
+  "region": "Sydney and Blue Mountains",
+  "cost": "unknown",
+  "sum": "Camping ground on Mount Irvine Road at Mount Wilson in the Blue Mountains.",
+  "facts": {
+   "Address": "117 Mount Irvine Rd, Mount Wilson"
+  },
+  "has": [],
+  "do": [
+   "Explore the Mount Wilson gardens and village nearby"
+  ],
+  "bring": "I haven't confirmed fees, bookings or facilities for this one. Check before you go.",
+  "near": {},
+  "tab": "camping",
+  "lat": -33.51,
+  "lon": 150.38
+ },
+ {
+  "id": "dunphys",
+  "name": "Dunphys campground",
+  "region": "Sydney and Blue Mountains",
+  "cost": "free",
+  "sum": "Grassy campground in the Megalong Valley with 15 sites, wombats and kangaroos.",
+  "facts": {
+   "Sites": "15 unpowered, unmarked",
+   "Cost": "No camping fee, $6 booking fee",
+   "Access": "Road runs through private property",
+   "Distance": "Under an hour from Katoomba and Blackheath"
+  },
+  "has": [
+   "Toilets, undercover gas barbecues, fire rings, picnic tables"
+  ],
+  "do": [
+   "Walk Bellbird Point (short, family friendly, lovely in spring)",
+   "Carlons Creek track",
+   "Fish along the Coxs River",
+   "See ruins of a settler's cottage",
+   "Longer: Six Foot Track and Kanangra Walls hikes"
+  ],
+  "bring": "Drinking and cooking water. Leave gates as you found them and watch for livestock.",
+  "near": {},
+  "url": "https://www.nationalparks.nsw.gov.au/camping-and-accommodation/campgrounds/dunphys-campground",
+  "warn": "Remote. File a trip intention form for backcountry walks.",
+  "tab": "camping",
+  "lat": -33.7,
+  "lon": 150.2
+ },
+ {
+  "id": "bittangabee",
+  "name": "Bittangabee campground",
+  "region": "South Coast",
+  "cost": "paid",
+  "sum": "31 marked sites at Green Cape in Beowa National Park, beside a small beach on the Light to Light walk.",
+  "facts": {
+   "Sites": "31 unpowered, marked",
+   "Cost": "$8 per vehicle per day for the Green Cape area",
+   "Booking": "Online, up to 40 people or 9 sites",
+   "Coverage": "No mobile signal"
+  },
+  "has": [
+   "Toilets, barbecues, picnic tables",
+   "Suits motorhomes"
+  ],
+  "do": [
+   "Swim, snorkel, dive and paddle at the little beach",
+   "Fish",
+   "Walk the Light to Light track",
+   "Visit the old storehouse ruins"
+  ],
+  "bring": "Drinking water and firewood.",
+  "near": {},
+  "url": "https://www.nationalparks.nsw.gov.au/camping-and-accommodation/campgrounds/bittangabee-campground",
+  "warn": "May close for bad weather or fire danger.",
+  "tab": "camping",
+  "lat": -37.2,
+  "lon": 149.94
+ },
+ {
+  "id": "wheeny-creek",
+  "name": "Wheeny Creek campground",
+  "region": "Sydney and Blue Mountains",
+  "cost": "free",
+  "sum": "Closest of the free NPWS camps to Camden: 30 unmarked tent sites beside Wheeny Creek in Wollemi National Park.",
+  "facts": {
+   "Sites": "30 unpowered, unmarked tent sites",
+   "Cost": "No camping fee, $6 booking fee",
+   "Where": "Near East Kurrajong and South Windsor",
+   "Contact": "1300 072 757"
+  },
+  "has": [
+   "Toilets, barbecue facilities, picnic tables"
+  ],
+  "do": [
+   "Swimming spots and waterfalls",
+   "Birdwatching and canoeing",
+   "Lyrebird picnic area, plus Kingfisher, Boobook and Cheese Tree riverside areas"
+  ],
+  "bring": "Drinking water, cooking water and firewood.",
+  "near": {
+   "food": [
+    "archibald"
+   ]
+  },
+  "url": "https://www.nationalparks.nsw.gov.au/camping-and-accommodation/campgrounds/wheeny-creek-campground",
+  "warn": "May close for weather or fire danger.",
+  "tab": "camping",
+  "lat": -33.52,
+  "lon": 150.65
+ },
+ {
+  "id": "brou-lake",
+  "name": "Brou Lake campground",
+  "region": "South Coast",
+  "cost": "free",
+  "sum": "Remote lakeside camp near Narooma behind a long, quiet beach.",
+  "facts": {
+   "Sites": "Tents, plus small caravans and camper trailers, first come",
+   "Cost": "No camping fee, $6 booking fee",
+   "Facilities": "Toilets and picnic tables, unpowered",
+   "Supplies": "Bodalla and Narooma are close"
+  },
+  "has": [
+   "Remote and quiet"
+  ],
+  "do": [
+   "Walk to Brou Beach and Jemisons Beach (dolphins sometimes)",
+   "Fish, swim, surf, kayak and canoe",
+   "Birdwatching",
+   "Spot potoroos at night"
+  ],
+  "bring": "Drinking water.",
+  "near": {
+   "beaches": [
+    "brou-beach",
+    "mystery-bay"
+   ],
+   "hikes": [
+    "glasshouse"
+   ],
+   "food": [
+    "bodalla-pub"
+   ]
+  },
+  "url": "https://www.nationalparks.nsw.gov.au/camping-and-accommodation/campgrounds/brou-lake-campground",
+  "tab": "camping",
+  "lat": -36.18,
+  "lon": 150.13
+ },
+ {
+  "id": "tia-falls",
+  "name": "Tia Falls campground",
+  "region": "North and Tablelands",
+  "cost": "free",
+  "sum": "Six free sites in Oxley Wild Rivers National Park near Walcha, with an easy walk to the Tia Falls lookout.",
+  "facts": {
+   "Sites": "6, marked, unpowered. Tents, camper trailers, caravans",
+   "Cost": "No camping fee, $6 booking fee",
+   "Booking": "Up to 12 people or 2 sites",
+   "Operator": "Walcha office"
+  },
+  "has": [
+   "Toilets, barbecues, picnic tables, fire pit"
+  ],
+  "do": [
+   "Falls walk to the Tia Falls lookout (easy)",
+   "Longer Tiara walking track",
+   "About 20 nearby things to do, mostly waterfalls and lookouts"
+  ],
+  "bring": "Swimming isn't mentioned on the park page.",
+  "near": {
+   "hikes": [
+    "wollomombi",
+    "dangars"
+   ],
+   "food": [
+    "wicklow"
+   ]
+  },
+  "url": "https://www.nationalparks.nsw.gov.au/camping-and-accommodation/campgrounds/tia-falls-campground",
+  "tab": "camping",
+  "lat": -31.07,
+  "lon": 151.7
+ },
+ {
+  "id": "federal-falls",
+  "name": "Federal Falls campground",
+  "region": "North and Tablelands",
+  "cost": "free",
+  "sum": "Free tent campground with ten sites in Mount Canobolas State Conservation Area near Orange.",
+  "facts": {
+   "Sites": "10, tents",
+   "Cost": "Free"
+  },
+  "has": [
+   "Walks from camp"
+  ],
+  "do": [
+   "Scenic views and birdwatching",
+   "Drive up to the Mount Canobolas summit"
+  ],
+  "bring": "I only have the headline facts for this one. Check the NPWS page.",
+  "near": {
+   "hikes": [
+    "canobolas"
+   ]
+  },
+  "url": "https://www.nationalparks.nsw.gov.au/camping-and-accommodation/campgrounds/federal-falls-campground",
+  "tab": "camping",
+  "lat": -33.35,
+  "lon": 148.98
+ },
+ {
+  "id": "waratah-gully",
+  "name": "Waratah Gully campground",
+  "region": "Snowy and Monaro",
+  "cost": "unknown",
+  "sum": "Four campsites near walking tracks in South East Forest National Park near Bombala.",
+  "facts": {
+   "Sites": "4"
+  },
+  "has": [],
+  "do": [
+   "Walking tracks from camp",
+   "See platypus at Bombala"
+  ],
+  "bring": "I only have the headline facts for this one. Check the NPWS page for fees.",
+  "near": {
+   "hikes": [
+    "bombala"
+   ]
+  },
+  "url": "https://www.nationalparks.nsw.gov.au/camping-and-accommodation/campgrounds/waratah-gully-campground",
+  "tab": "camping",
+  "lat": -36.95,
+  "lon": 149.3
+ },
+ {
+  "id": "newnes",
+  "name": "Newnes Campground",
+  "region": "Sydney and Blue Mountains",
+  "cost": "unknown",
+  "sum": "Historic shale-oil valley in Wollemi National Park, close to the Glowworm Tunnel.",
+  "facts": {
+   "Access": "No vehicle access when I checked: about a 10 km walk in because Wolgan Road has collapsed"
+  },
+  "has": [],
+  "do": [
+   "Glowworm Tunnel and the old industrial ruins nearby"
+  ],
+  "bring": "Check access before planning.",
+  "near": {
+   "hikes": [
+    "glowworm"
+   ]
+  },
+  "url": "https://www.nationalparks.nsw.gov.au/camping-and-accommodation/campgrounds/newnes-campground",
+  "warn": "Road access may have changed. Check NPWS alerts.",
+  "tab": "camping",
+  "lat": -33.3,
+  "lon": 150.23
+ },
+ {
+  "id": "kellys-falls",
+  "name": "Kellys Falls Track",
+  "kind": "Walk",
+  "region": "Illawarra",
+  "sum": "Walking track at Stanwell Tops in the Illawarra, close to the escarpment walk you enjoyed.",
+  "facts": {
+   "Start": "Stanwell Tops"
+  },
+  "do": [
+   "Waterfall and escarpment views"
+  ],
+  "bring": "I haven't added grade or distance for this one yet.",
+  "tab": "hikes",
+  "lat": -34.21,
+  "lon": 150.98
+ },
+ {
+  "id": "blue-waterholes",
+  "name": "Blue Waterholes Trail and Clarke Gorge Walk",
+  "kind": "Walk",
+  "region": "Snowy and Monaro",
+  "sum": "Walk in the Kosciuszko National Park limestone country.",
+  "facts": {
+   "Park": "Kosciuszko National Park"
+  },
+  "do": [
+   "Gorge and waterhole scenery"
+  ],
+  "bring": "I haven't added grade or distance for this one yet.",
+  "tab": "hikes",
+  "lat": -35.8,
+  "lon": 148.6
+ },
+ {
+  "id": "thermal-pool",
+  "name": "Thermal Pool Trail",
+  "kind": "Walk",
+  "region": "Snowy and Monaro",
+  "sum": "Trail to a thermal pool in the Snowy Mountains area.",
+  "facts": {
+   "Park": "Kosciuszko National Park"
+  },
+  "do": [
+   "Soak in the thermal pool"
+  ],
+  "bring": "I haven't added grade or distance for this one yet.",
+  "tab": "hikes",
+  "lat": -35.73,
+  "lon": 148.47
+ },
+ {
+  "id": "kangaroo-valley",
+  "name": "Kangaroo Valley",
+  "kind": "Landmark",
+  "region": "Southern Highlands and Shoalhaven",
+  "sum": "Valley village and river country, a base for Bendeela, Lake Yarrunga and the Fitzroy Falls walks.",
+  "facts": {
+   "Near": "Bendeela and Lake Yarrunga"
+  },
+  "do": [
+   "Village shops and cafes",
+   "Paddling on the Kangaroo River"
+  ],
+  "bring": "",
+  "tab": "hikes",
+  "lat": -34.74,
+  "lon": 150.53
+ },
+ {
+  "id": "karloo",
+  "name": "Karloo Walking Track (Royal NP)",
+  "kind": "Walk",
+  "region": "Sydney and Blue Mountains",
+  "sum": "Waterfall views, swimming at Karloo Pool and picnic spots.",
+  "facts": {
+   "Distance": "10 km return",
+   "Time": "3 to 5 hours",
+   "Grade": "3",
+   "Parking": "Heathcote train station"
+  },
+  "do": [
+   "Swim at Karloo Pool",
+   "Return the same way, or continue via the Uloola track to Waterfall Station"
+  ],
+  "bring": "",
+  "url": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/karloo-walking-track",
+  "tab": "hikes",
+  "lat": -34.09,
+  "lon": 151.01
+ },
+ {
+  "id": "fitzroy",
+  "name": "Fitzroy Falls East Rim and Wildflower Walk",
+  "kind": "Walk",
+  "region": "Southern Highlands and Shoalhaven",
+  "sum": "Valley lookouts over Morton National Park. The first 1.25 km (Wildflower Walk) is an easy stroll.",
+  "facts": {
+   "Distance": "6.7 km return",
+   "Time": "2 to 3 hours",
+   "Grade": "3",
+   "Parking": "Fitzroy Falls Visitor Centre, 1301 Nowra Rd (entry fee applies)"
+  },
+  "do": [
+   "Valley lookouts",
+   "Wildflowers in season"
+  ],
+  "bring": "",
+  "url": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/east-rim-and-wildflower-walking-tracks",
+  "tab": "hikes",
+  "lat": -34.64,
+  "lon": 150.48
+ },
+ {
+  "id": "wentworth",
+  "name": "Wentworth Pass Loop (Blue Mountains)",
+  "kind": "Walk",
+  "region": "Sydney and Blue Mountains",
+  "sum": "Seven waterfalls including Wentworth Falls and Empress Falls, with valley lookouts.",
+  "facts": {
+   "Distance": "5 km loop",
+   "Time": "4 to 5 hours",
+   "Grade": "4, experienced bushwalkers",
+   "Parking": "Wentworth Falls picnic area, end of Falls Rd (busy 11am to 2pm)"
+  },
+  "do": [
+   "Steep descent via Slacks Stairs",
+   "Waterfalls and lookouts"
+  ],
+  "bring": "National Pass had a rockfall closure, so check alerts first.",
+  "url": "https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/wentworth-pass-loop-walking-track",
+  "tab": "hikes",
+  "lat": -33.72,
+  "lon": 150.37
+ },
+ {
+  "id": "jingga",
+  "name": "Jingga walking track",
+  "kind": "Walk",
+  "region": "Sydney and Blue Mountains",
+  "sum": "Bush track to Jingga Pool in the Dharawal National Park area.",
+  "facts": {
+   "Park": "Dharawal National Park"
+  },
+  "do": [
+   "Pair with Maddens Falls or Minerva Pool"
+  ],
+  "bring": "I haven't added grade or distance for this one yet.",
+  "tab": "hikes",
+  "lat": -34.1,
+  "lon": 150.84
+ },
+ {
+  "id": "maddens",
+  "name": "Maddens Falls Track (Dharawal NP)",
+  "kind": "Walk",
+  "region": "Sydney and Blue Mountains",
+  "sum": "Bush track down to a small waterfall and rock pool at Darkes Forest.",
+  "facts": {
+   "Length": "Short return walk",
+   "Distance": "About an hour from Sydney"
+  },
+  "do": [
+   "Pair with Jingga Pool or Minerva Pool for a fuller day"
+  ],
+  "bring": "Check park alerts before going.",
+  "url": "https://www.nationalparks.nsw.gov.au/visit-a-park/parks/dharawal-national-park",
+  "tab": "hikes",
+  "lat": -34.22,
+  "lon": 150.93
+ },
+ {
+  "id": "uloola",
+  "name": "Uloola Walking Track (Royal NP)",
+  "kind": "Walk",
+  "region": "Sydney and Blue Mountains",
+  "sum": "Track from Lady Carrington Drive down to Uloola Falls along the Hacking River.",
+  "facts": {
+   "Time": "A few hours return",
+   "Distance": "About an hour from Sydney"
+  },
+  "do": [
+   "Uloola Falls",
+   "River scenery"
+  ],
+  "bring": "",
+  "url": "https://www.nationalparks.nsw.gov.au/visit-a-park/parks/royal-national-park",
+  "tab": "hikes",
+  "lat": -34.11,
+  "lon": 151.04
+ },
+ {
+  "id": "aqua-pool",
+  "name": "Aqua Pool (Bargo)",
+  "kind": "Swim",
+  "region": "Sydney and Blue Mountains",
+  "sum": "Natural pool on Little River near Bargo, a short walk in.",
+  "facts": {
+   "Distance": "About an hour from Sydney"
+  },
+  "do": [
+   "Swim in warm weather after dry spells"
+  ],
+  "bring": "Water quality drops after rain.",
+  "tab": "hikes",
+  "lat": -34.3,
+  "lon": 150.58
+ },
+ {
+  "id": "kingfisher",
+  "name": "Kingfisher Pool (Heathcote)",
+  "kind": "Swim",
+  "region": "Sydney and Blue Mountains",
+  "sum": "Popular creek-side swimming hole in Heathcote National Park, reached by a bush track from the campground.",
+  "facts": {
+   "Distance": "About an hour from Sydney"
+  },
+  "do": [
+   "Swim",
+   "Picnic"
+  ],
+  "bring": "Busy on hot weekends.",
+  "url": "https://www.nationalparks.nsw.gov.au/get-inspired/stories/jump-into-these-6-insta-worthy-wild-swimming-paradises",
+  "tab": "hikes",
+  "lat": -34.08,
+  "lon": 151.02
+ },
+ {
+  "id": "nellies-glen",
+  "name": "Nellies Glen (Budderoo)",
+  "kind": "Swim",
+  "region": "Southern Highlands and Shoalhaven",
+  "sum": "The pin marks the picnic area and track start in Budderoo National Park. The waterfall and pool are a short walk along the track.",
+  "facts": {
+   "Distance": "About 1.5 hours from Sydney"
+  },
+  "do": [
+   "Short walk to the waterfall and pool"
+  ],
+  "bring": "",
+  "tab": "hikes",
+  "lat": -34.63,
+  "lon": 150.65
+ },
+ {
+  "id": "blue-pool",
+  "name": "Blue Pool (Carrington Falls)",
+  "kind": "Swim",
+  "region": "Southern Highlands and Shoalhaven",
+  "sum": "Cool freshwater pool below Carrington Falls in Budderoo National Park.",
+  "facts": {
+   "Distance": "About 1.5 hours from Sydney",
+   "Entry": "Park entry fee applies"
+  },
+  "do": [
+   "Swim",
+   "See Carrington Falls"
+  ],
+  "bring": "Check track and water conditions first.",
+  "tab": "hikes",
+  "lat": -34.66,
+  "lon": 150.55
+ },
+ {
+  "id": "rainbow-falls",
+  "name": "Rainbow Falls (Macquarie Pass)",
+  "kind": "Swim",
+  "region": "Southern Highlands and Shoalhaven",
+  "sum": "Waterfall and plunge pool on the Macquarie Rivulet, reached by the short Falls Walking Track.",
+  "facts": {
+   "Distance": "About 1.5 hours from Sydney"
+  },
+  "do": [
+   "Swim in the plunge pool"
+  ],
+  "bring": "Take care on wet rocks.",
+  "tab": "hikes",
+  "lat": -34.58,
+  "lon": 150.71
+ },
+ {
+  "id": "jellybean",
+  "name": "Jellybean Pool (Glenbrook)",
+  "kind": "Swim",
+  "region": "Sydney and Blue Mountains",
+  "sum": "Family-friendly swimming spot on Glenbrook Creek in Blue Mountains National Park, a short walk from the car park.",
+  "facts": {
+   "Distance": "About an hour from Sydney"
+  },
+  "do": [
+   "Swim",
+   "Picnic"
+  ],
+  "bring": "Busy on summer weekends.",
+  "tab": "hikes",
+  "lat": -33.77,
+  "lon": 150.62
+ },
+ {
+  "id": "glasshouse",
+  "name": "Glasshouse Rocks (Narooma)",
+  "kind": "Landmark",
+  "region": "South Coast",
+  "sum": "Coastal rock formations at Narooma. The pin sits on Glasshouse Rocks Road, close to the town and Surf Beach.",
+  "facts": {
+   "Near": "Brou Lake campground"
+  },
+  "do": [
+   "Look at the formations",
+   "Combine with the beaches around Narooma"
+  ],
+  "bring": "",
+  "tab": "hikes",
+  "lat": -36.22,
+  "lon": 150.13
+ },
+ {
+  "id": "wollomombi",
+  "name": "Wollomombi Falls",
+  "kind": "Landmark",
+  "region": "North and Tablelands",
+  "sum": "Waterfall and gorge in Oxley Wild Rivers National Park. The pin marks the picnic area.",
+  "facts": {
+   "Park": "Oxley Wild Rivers NP",
+   "Address": "Wollomombi Falls Rd, Hillgrove"
+  },
+  "do": [
+   "Main Falls Lookout",
+   "Chandler and Wollomombi walking tracks"
+  ],
+  "bring": "",
+  "url": "https://www.nationalparks.nsw.gov.au/visit-a-park/parks/oxley-wild-rivers-national-park",
+  "tab": "hikes",
+  "lat": -30.5,
+  "lon": 152.02
+ },
+ {
+  "id": "dangars",
+  "name": "Dangars Falls",
+  "kind": "Landmark",
+  "region": "North and Tablelands",
+  "sum": "Falls and gorge in Oxley Wild Rivers National Park near Armidale. The pin marks the picnic area.",
+  "facts": {
+   "Park": "Oxley Wild Rivers NP"
+  },
+  "do": [
+   "Falls Lookout and Main Falls Walk",
+   "Dangars Gorge campground nearby"
+  ],
+  "bring": "",
+  "tab": "hikes",
+  "lat": -30.57,
+  "lon": 151.77
+ },
+ {
+  "id": "glowworm",
+  "name": "Glowworm Tunnel (Newnes)",
+  "kind": "Landmark",
+  "region": "Sydney and Blue Mountains",
+  "sum": "Old railway tunnel on the Newnes Plateau in Wollemi National Park. The pin sits on Glowworm Tunnel Road.",
+  "facts": {
+   "Near": "Newnes campground"
+  },
+  "do": [
+   "Walk to the tunnel",
+   "See the old shale-oil ruins"
+  ],
+  "bring": "Check road and access alerts first.",
+  "tab": "hikes",
+  "lat": -33.23,
+  "lon": 150.25
+ },
+ {
+  "id": "canobolas",
+  "name": "Mount Canobolas summit",
+  "kind": "Landmark",
+  "region": "North and Tablelands",
+  "sum": "Summit lookout near Orange with an observation tower and the Summits walking track.",
+  "facts": {
+   "Near": "Federal Falls campground"
+  },
+  "do": [
+   "Summit lookout views",
+   "Summits walking track"
+  ],
+  "bring": "",
+  "tab": "hikes",
+  "lat": -33.35,
+  "lon": 148.99
+ },
+ {
+  "id": "bombala",
+  "name": "Bombala Platypus Reserve",
+  "kind": "Landmark",
+  "region": "Snowy and Monaro",
+  "sum": "Riverside reserve on the Bombala River for platypus spotting.",
+  "facts": {
+   "Near": "Waratah Gully campground"
+  },
+  "do": [
+   "Look for platypus at dawn and dusk"
+  ],
+  "bring": "",
+  "tab": "hikes",
+  "lat": -36.91,
+  "lon": 149.24
+ },
+ {
+  "id": "clontarf",
+  "name": "Clontarf Beach",
+  "trip": "Day trip",
+  "region": "Sydney",
+  "sum": "Sheltered harbour beach with a park behind it.",
+  "facts": {
+   "Type": "Harbour beach",
+   "Trip": "Day trip"
+  },
+  "do": [
+   "Calm swimming",
+   "Picnics on the grass"
+  ],
+  "bring": "",
+  "tab": "beaches",
+  "lat": -33.8,
+  "lon": 151.25
+ },
+ {
+  "id": "kutti",
+  "name": "Kutti Beach",
+  "trip": "Day trip",
+  "region": "Sydney",
+  "sum": "Small, sheltered harbour beach at Vaucluse.",
+  "facts": {
+   "Type": "Harbour beach",
+   "Trip": "Day trip"
+  },
+  "do": [
+   "Quiet swim",
+   "Short walks around Vaucluse"
+  ],
+  "bring": "",
+  "tab": "beaches",
+  "lat": -33.85,
+  "lon": 151.28
+ },
+ {
+  "id": "clovelly",
+  "name": "Clovelly Beach",
+  "trip": "Day trip",
+  "region": "Sydney",
+  "sum": "Narrow ocean inlet with calm water and concrete platforms, popular for snorkelling.",
+  "facts": {
+   "Type": "Ocean inlet",
+   "Trip": "Day trip"
+  },
+  "do": [
+   "Snorkelling",
+   "Swimming in calm water"
+  ],
+  "bring": "",
+  "tab": "beaches",
+  "lat": -33.91,
+  "lon": 151.26
+ },
+ {
+  "id": "wattamolla",
+  "name": "Wattamolla",
+  "trip": "Day trip",
+  "region": "Sydney",
+  "sum": "Lagoon, waterfall and beach in Royal National Park.",
+  "facts": {
+   "Park": "Royal National Park",
+   "Trip": "Day trip"
+  },
+  "do": [
+   "Swim in the lagoon",
+   "Walk the headland"
+  ],
+  "bring": "Park entry fee applies. Busy on summer weekends.",
+  "tab": "beaches",
+  "lat": -34.13,
+  "lon": 151.12
+ },
+ {
+  "id": "brou-beach",
+  "name": "Brou Beach",
+  "trip": "Overnight",
+  "region": "South Coast",
+  "sum": "Long, quiet beach behind Brou Lake campground near Narooma.",
+  "facts": {
+   "Trip": "Overnight, camp at Brou Lake"
+  },
+  "do": [
+   "Walk the beach (dolphins sometimes)",
+   "Fish, swim and surf"
+  ],
+  "bring": "",
+  "near": {
+   "camps": [
+    "brou-lake"
+   ]
+  },
+  "tab": "beaches",
+  "lat": -36.16,
+  "lon": 150.16
+ },
+ {
+  "id": "mystery-bay",
+  "name": "Mystery Bay",
+  "trip": "Overnight",
+  "region": "South Coast",
+  "sum": "Village and beaches south of Narooma, with Pooles Beach, 1080 Beach and a sightseeing lookout close by.",
+  "facts": {
+   "Trip": "Overnight or long day from Narooma"
+  },
+  "do": [
+   "Lookout",
+   "Swim at the nearby beaches"
+  ],
+  "bring": "",
+  "tab": "beaches",
+  "lat": -36.31,
+  "lon": 150.12
+ },
+ {
+  "id": "volcanos",
+  "name": "Volcanos Steakhouse",
+  "area": "Wetherill Park",
+  "kind": "Steak",
+  "sum": "Your pick for steak in Sydney's west.",
+  "tab": "food",
+  "lat": -33.84,
+  "lon": 150.9
+ },
+ {
+  "id": "mwco-cq",
+  "name": "The Meat & Wine Co, Circular Quay",
+  "area": "Circular Quay",
+  "kind": "Steak",
+  "sum": "Premium steakhouse on O'Connell Street.",
+  "tab": "food",
+  "lat": -33.86,
+  "lon": 151.21
+ },
+ {
+  "id": "mwco-parra",
+  "name": "The Meat & Wine Co, Parramatta",
+  "area": "Parramatta",
+  "kind": "Steak",
+  "sum": "Same steakhouse, western Sydney.",
+  "tab": "food",
+  "lat": -33.81,
+  "lon": 151.0
+ },
+ {
+  "id": "mwco-bv",
+  "name": "The Meat & Wine Co, Bella Vista",
+  "area": "Bella Vista",
+  "kind": "Steak",
+  "sum": "Same steakhouse, north-west Sydney.",
+  "tab": "food",
+  "lat": -33.73,
+  "lon": 150.95
+ },
+ {
+  "id": "margaret",
+  "name": "Margaret",
+  "area": "Double Bay",
+  "kind": "Fine dining",
+  "sum": "Modern Australian restaurant in Double Bay.",
+  "tab": "food",
+  "lat": -33.877,
+  "lon": 151.24
+ },
+ {
+  "id": "firedoor",
+  "name": "Firedoor",
+  "area": "Surry Hills",
+  "kind": "Fine dining",
+  "sum": "Open-fire cooking restaurant in Surry Hills.",
+  "tab": "food",
+  "lat": -33.885,
+  "lon": 151.21
+ },
+ {
+  "id": "gidley",
+  "name": "The Gidley",
+  "area": "Sydney CBD",
+  "kind": "Steak",
+  "sum": "Steakhouse in the city.",
+  "tab": "food",
+  "lat": -33.87,
+  "lon": 151.21
+ },
+ {
+  "id": "rockpool",
+  "name": "Rockpool Bar & Grill",
+  "area": "Sydney CBD",
+  "kind": "Steak",
+  "sum": "High-end grill in the city.",
+  "tab": "food",
+  "lat": -33.865,
+  "lon": 151.21
+ },
+ {
+  "id": "bistecca",
+  "name": "Bistecca",
+  "area": "Sydney CBD",
+  "kind": "Steak",
+  "sum": "Italian-style steakhouse in the city.",
+  "tab": "food",
+  "lat": -33.866,
+  "lon": 151.205
+ },
+ {
+  "id": "lilys",
+  "name": "Lilys Restaurant, Bar & Cafe",
+  "area": "Prestons",
+  "kind": "Local favourite",
+  "sum": "One of the places you already enjoy.",
+  "tab": "food",
+  "lat": -33.94,
+  "lon": 150.87
+ },
+ {
+  "id": "317",
+  "name": "Restaurant 317",
+  "area": "Parramatta",
+  "kind": "Local favourite",
+  "sum": "Italian restaurant, another of your regulars.",
+  "tab": "food",
+  "lat": -33.815,
+  "lon": 151.0
+ },
+ {
+  "id": "montonis",
+  "name": "Montoni's",
+  "area": "Camden",
+  "kind": "Local favourite",
+  "sum": "Close to home in Camden.",
+  "tab": "food",
+  "lat": -34.054,
+  "lon": 150.696
+ },
+ {
+  "id": "positano",
+  "name": "Bar Positano",
+  "area": "Surry Hills",
+  "kind": "Italian",
+  "sum": "Italian in Surry Hills.",
+  "tab": "food",
+  "lat": -33.88,
+  "lon": 151.21
+ },
+ {
+  "id": "sara",
+  "name": "Sara Dining",
+  "area": "Berry",
+  "kind": "Fine dining",
+  "sum": "Dining stop in Berry on the South Coast road.",
+  "tab": "food",
+  "lat": -34.78,
+  "lon": 150.7
+ },
+ {
+  "id": "aged",
+  "name": "Aged Steakhouse",
+  "area": "Liverpool",
+  "kind": "Steak",
+  "sum": "Steakhouse in south-west Sydney.",
+  "tab": "food",
+  "lat": -33.92,
+  "lon": 150.92
+ },
+ {
+  "id": "7cutz",
+  "name": "7 Cutz Steakhouse",
+  "area": "Wollongong",
+  "kind": "Steak",
+  "sum": "Wollongong steakhouse (formerly Meat & Grain).",
+  "tab": "food",
+  "lat": -34.425,
+  "lon": 150.89
+ },
+ {
+  "id": "fire-kitchen",
+  "name": "Fire Kitchen",
+  "area": "Bundanoon",
+  "kind": "Southern Highlands",
+  "sum": "Handy for Belanglo and Wingello weekends.",
+  "tab": "food",
+  "lat": -34.65,
+  "lon": 150.3
+ },
+ {
+  "id": "bistro-sociale",
+  "name": "Bistro Sociale",
+  "area": "Bowral",
+  "kind": "Southern Highlands",
+  "sum": "Handy for Belanglo and Wingello weekends.",
+  "tab": "food",
+  "lat": -34.48,
+  "lon": 150.42
+ },
+ {
+  "id": "argyle",
+  "name": "Argyle House",
+  "area": "Camden",
+  "kind": "Local favourite",
+  "sum": "Camden dining close to home.",
+  "tab": "food",
+  "lat": -34.055,
+  "lon": 150.693
+ },
+ {
+  "id": "archibald",
+  "name": "Archibald Hotel",
+  "area": "Kurrajong Heights",
+  "kind": "Pub",
+  "sum": "Pub bistro on Bells Line of Road, known as \"the view with a pub\" for its outlook over the Sydney basin. Near Wheeny Creek.",
+  "site": "https://www.firsttable.com.au/sydney/hawkesbury/kurrajong-heights/archibald-hotel",
+  "tab": "food",
+  "lat": -33.54,
+  "lon": 150.69
+ },
+ {
+  "id": "bodalla-pub",
+  "name": "Bodalla Pub",
+  "area": "Bodalla",
+  "kind": "Pub",
+  "sum": "Established in 1875 as the Bodalla Arms Hotel, with no pool tables or pokies. Near Brou Lake.",
+  "site": "https://www.visitnsw.com/destinations/south-coast/batemans-bay-and-eurobodalla/bodalla/food-and-drink/bodalla-pub",
+  "tab": "food",
+  "lat": -36.1,
+  "lon": 150.04
+ },
+ {
+  "id": "wicklow",
+  "name": "Wicklow Hotel",
+  "area": "Armidale",
+  "kind": "Pub",
+  "sum": "In Armidale since 1852 and the New England region's oldest licensed establishment. Near Tia Falls.",
+  "site": "https://www.visitnsw.com/destinations/country-nsw/armidale-area/armidale/food-and-drink/the-wicklow-hotel",
+  "tab": "food",
+  "lat": -30.51,
+  "lon": 151.665
+ }
+]

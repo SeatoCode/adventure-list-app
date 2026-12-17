@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Adventure List | Where to this weekend?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.css">
+<style>
+:root{--bg:#F6F8FA;--surface:#fff;--s2:#EAEFF3;--ink:#101820;--muted:#4F5D6B;--line:#D8DFE6;--primary:#0B5FD6;--accent:#E5484D;--on-accent:#fff;--on-primary:#fff;--mapbg:#EEF1F4;
+--camping:#C2410C;--beaches:#0E7490;--hikes:#4D7C0F;--swim:#4F46E5;--food:#A21CAF;--pinink:#fff;--shadow:0 6px 24px rgba(16,24,32,.18);
+--head:"Plus Jakarta Sans","Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#0D1319;--surface:#151D26;--s2:#1E2833;--ink:#EEF3F8;--muted:#9AA9B8;--line:#2B3744;--primary:#5DA2FF;--accent:#FF7A7F;--on-accent:#0B0D12;--on-primary:#0B0D12;--mapbg:#121A22;
+--camping:#FB923C;--beaches:#7DD3FC;--hikes:#34D399;--swim:#A5B4FC;--food:#F472B6;--pinink:#0B0D12;--shadow:0 6px 24px rgba(0,0,0,.5)}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,a:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#map{position:fixed;inset:0;background:var(--mapbg)}
+#nomap{position:fixed;left:16px;right:16px;top:132px;z-index:2;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow);display:none;font-size:13px;color:var(--muted)}
+/* top controls */
+#top{position:fixed;left:0;right:0;top:0;z-index:5;padding:max(10px,env(safe-area-inset-top)) 12px 0;pointer-events:none;display:flex;flex-direction:column;gap:8px}
+#top>*{pointer-events:auto}
+#chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px;margin:0 -2px}
+#chips::-webkit-scrollbar{display:none}
+.chip{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 14px 0 10px;border-radius:999px;background:var(--surface);border:1.5px solid var(--line);box-shadow:0 2px 8px rgba(16,24,32,.12);font-family:var(--head);font-weight:700;font-size:14px;white-space:nowrap}
+.chip .dot{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:var(--pinink)}
+.chip .dot svg{width:15px;height:15px}
+.chip[aria-pressed=false]{opacity:.62}
+.chip[aria-pressed=false] .dot{background:var(--s2);color:var(--muted)}
+.chip[aria-pressed=true]{border-color:var(--c)}
+#seg{align-self:flex-start;display:inline-flex;background:var(--surface);border:1.5px solid var(--line);border-radius:999px;padding:3px;box-shadow:0 2px 8px rgba(16,24,32,.12)}
+#seg button{min-height:40px;padding:0 14px;border-radius:999px;font-family:var(--head);font-weight:700;font-size:13.5px;color:var(--muted)}
+#seg button[aria-pressed=true]{background:var(--primary);color:var(--on-primary)}
+/* CTA */
+#fab{position:fixed;left:0;right:0;bottom:max(26px,env(safe-area-inset-bottom));z-index:6;display:flex;justify-content:center;pointer-events:none;transition:opacity .2s,transform .25s}
+#go{pointer-events:auto;display:inline-flex;align-items:center;gap:10px;min-height:64px;padding:0 28px 0 22px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-family:var(--head);font-weight:800;font-size:19px;letter-spacing:-.01em;box-shadow:0 10px 30px rgba(229,72,77,.45),0 2px 6px rgba(0,0,0,.2)}
+#go svg{width:26px;height:26px;stroke-width:2}
+#go:active{transform:scale(.97)}
+#rtools{position:fixed;right:12px;bottom:max(104px,calc(env(safe-area-inset-bottom) + 94px));z-index:5;display:flex;flex-direction:column;gap:8px}
+.rb{width:46px;height:46px;border-radius:50%;background:var(--surface);border:1.5px solid var(--line);box-shadow:0 2px 8px rgba(16,24,32,.15);display:grid;place-items:center}
+.rb[aria-pressed=true]{background:var(--primary);color:var(--on-primary)}
+/* markers */
+.pin{position:relative;width:36px;height:36px;border-radius:50%;background:var(--c);color:var(--pinink);display:grid;place-items:center;border:2.5px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.3);cursor:pointer;transition:transform .15s,opacity .2s}
+.pin::after{content:"";position:absolute;left:50%;bottom:-6px;width:9px;height:9px;background:var(--c);transform:translateX(-50%) rotate(45deg);border-radius:0 0 2px 0;z-index:-1}
+.pin svg{width:19px;height:19px}
+.pin:hover{transform:scale(1.1)}
+.pin.dim{opacity:.35}
+.pin.pick{transform:scale(1.28);box-shadow:0 0 0 4px var(--accent),0 6px 14px rgba(0,0,0,.35);z-index:3}
+.pin.pick.act{transform:scale(1.5)}
+.pin .rk{position:absolute;top:-10px;right:-10px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--on-accent);font:800 12px var(--head);display:none;place-items:center;border:2px solid #fff}
+.pin.pick .rk{display:grid}
+.pin .vis{position:absolute;bottom:-4px;right:-5px;width:16px;height:16px;border-radius:50%;background:#16a34a;border:2px solid #fff;display:none;place-items:center;color:#fff}
+.pin .vis svg{width:9px;height:9px;stroke-width:3.5}
+.pin.visited .vis{display:grid}
+.maplibregl-marker{will-change:transform}
+.home{width:16px;height:16px;border-radius:50%;background:var(--primary);border:3px solid #fff;box-shadow:0 0 0 6px rgba(11,95,214,.22)}
+.homel{position:absolute;left:20px;top:-2px;font:700 11px var(--head);color:var(--ink);background:var(--surface);padding:1px 6px;border-radius:6px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+/* sheet */
+#sheet{position:fixed;z-index:8;left:0;right:0;bottom:0;height:92dvh;background:var(--surface);border-radius:28px 28px 0 0;box-shadow:0 -8px 32px rgba(16,24,32,.22);display:flex;flex-direction:column;transition:transform .32s cubic-bezier(.2,.8,.2,1);transform:translateY(100%);max-width:100%}
+#sheet.s-peek{transform:translateY(calc(100% - 132px))}
+#sheet.s-half{transform:translateY(calc(100% - 52dvh))}
+#sheet.s-full{transform:translateY(0)}
+#sheet.dragging{transition:none}
+#grab{touch-action:none;cursor:grab;padding:8px 0 2px;display:flex;justify-content:center;flex:none}
+#grab i{width:42px;height:5px;border-radius:3px;background:var(--line)}
+#shead{touch-action:none;flex:none;padding:4px 20px 10px}
+#sbody{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 20px 28px}
+#sheet.s-peek #sbody{padding-bottom:calc(92dvh - 114px)}
+#sheet.s-half #sbody{padding-bottom:calc(44dvh)}
+.hrow{display:flex;align-items:center;gap:10px}
+.hrow h2{margin:0;font:800 20px/1.2 var(--head);letter-spacing:-.01em;flex:1;min-width:0}
+.ib{width:44px;height:44px;border-radius:50%;background:var(--s2);display:grid;place-items:center;flex:none}
+.sub{color:var(--muted);font-size:13px;margin-top:2px}
+.minis{display:flex;gap:8px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+.minis button{display:inline-flex;gap:6px;align-items:center;min-height:36px;padding:0 12px 0 6px;border-radius:999px;background:var(--s2);font:700 13px var(--head);white-space:nowrap}
+.minis b{width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:12px}
+.card{border:1.5px solid var(--line);border-radius:20px;padding:14px 14px 12px;margin:12px 0;background:var(--surface);transition:border-color .2s,box-shadow .2s}
+.card.act{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.card .top{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
+.rank{width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--on-accent);font:800 17px var(--head);display:grid;place-items:center;flex:none}
+.card h3{margin:0;font:800 17px/1.25 var(--head)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:5px;font-size:12.5px;color:var(--muted);align-items:center}
+.tag{display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 7px;border-radius:999px;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c);font:700 12px var(--head)}
+.tag svg{width:13px;height:13px}
+.score{margin-left:auto;font:800 12px var(--head);background:var(--s2);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.wx{margin:10px 0 0;padding:8px 10px;border-radius:12px;background:var(--s2);font-size:13px}
+.wx b{font-family:var(--head)}
+ul.why{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:5px;font-size:14px}
+ul.why li{display:flex;gap:8px;align-items:flex-start}
+ul.why li::before{content:"+";flex:none;width:18px;height:18px;border-radius:50%;background:color-mix(in srgb,var(--hikes) 18%,transparent);color:var(--hikes);font:800 13px/18px var(--head);text-align:center;margin-top:2px}
+ul.why li.bad::before{content:"!";background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+.acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 16px;border-radius:999px;background:var(--s2);font:700 13.5px var(--head);text-decoration:none;color:var(--ink)}
+.btn.p{background:var(--primary);color:var(--on-primary)}
+.btn.a{background:var(--accent);color:var(--on-accent)}
+.btn.on{background:color-mix(in srgb,var(--hikes) 22%,transparent);color:var(--hikes)}
+.btn svg{width:17px;height:17px}
+.whynot{border:1.5px dashed var(--line);border-radius:16px;padding:12px 14px;margin:12px 0;font-size:14px;color:var(--muted)}
+.whynot b{color:var(--ink);font-family:var(--head)}
+.note{font-size:12px;color:var(--muted);margin:10px 0}
+.note.off{display:inline-block;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--ink);padding:3px 10px;border-radius:999px;font-weight:600}
+.empty{padding:18px;text-align:center;color:var(--muted)}
+/* detail */
+.hero{height:170px;border-radius:20px;margin:6px 0 12px;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 45%,var(--surface)));color:var(--pinink);position:relative}
+.hero svg{width:64px;height:64px;stroke-width:1.4;opacity:.9}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero span{position:absolute;left:12px;bottom:8px;font-size:11px;opacity:.85}
+h3.sec{font:800 14px var(--head);margin:18px 0 6px;letter-spacing:.01em}
+dl.f{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}
+dl.f dt{color:var(--muted)}dl.f dd{margin:0}
+ul.l{margin:0;padding-left:20px;font-size:14px}
+.warn{background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:12px;padding:8px 12px;font-size:13.5px;margin-top:12px}
+.sum{font-size:15px;margin:8px 0}
+.dwx{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.dwx div{background:var(--s2);border-radius:12px;padding:8px 10px;font-size:13px}
+#toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%) translateY(20px);z-index:20;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:13px;font-weight:600;opacity:0;transition:.25s;pointer-events:none;max-width:90vw}
+#toast.on{opacity:1;transform:translateX(-50%)}
+.maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{z-index:1}
+@media(min-width:900px){
+ #sheet{left:0;top:0;bottom:0;right:auto;width:420px;height:auto;border-radius:0 28px 28px 0;transform:translateX(-105%)!important}
+ #sheet.s-peek,#sheet.s-half,#sheet.s-full{transform:none!important}
+ #grab{display:none}
+ #shead{padding-top:18px}
+ #sheet #sbody{padding-bottom:28px!important}
+ body.sheet-on #top{left:420px}
+ body.sheet-on #fab{left:420px}
+ #top{max-width:640px}
+ #fab{bottom:36px}
+ #rtools{bottom:36px}
+ body.bpeek #fab{bottom:36px}
+ body.bpeek #rtools{bottom:36px}
+ body.sheet-on #rtools{right:12px}
+ #nomap{left:auto;right:16px;width:340px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* final additions */
+:root{--you:#16A34A}
+body.sheet-on:not(.bpeek) #fab,body.sheet-on:not(.bpeek) #rtools{opacity:0;pointer-events:none}
+body.bpeek #fab{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 120px)}
+body.bpeek #rtools{bottom:calc(max(104px,env(safe-area-inset-bottom) + 94px) + 120px)}
+body.bpeek #go{pointer-events:auto}
+.rb[disabled]{opacity:.5}
+.rb svg{width:22px;height:22px}
+.pin::before{content:"";position:absolute;inset:-4px;border-radius:50%}
+.lowz .pin:not(.pick):not(.act){width:13px;height:13px;border-width:2px;transform:translateY(50%);box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.lowz .pin:not(.pick):not(.act)::before{inset:-16px}
+.lowz .pin:not(.pick):not(.act)::after,.lowz .pin:not(.pick):not(.act)>svg,.lowz .pin:not(.pick):not(.act) .vis,.lowz .pin:not(.pick):not(.act) .rk{display:none}
+.lowz .pin.visited:not(.pick):not(.act){opacity:.75}
+.you{width:16px;height:16px;border-radius:50%;background:var(--you);border:3px solid #fff;box-shadow:0 0 0 6px rgba(22,163,74,.25)}
+.you .homel{content:"";}
+.bsearch{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 6px 0 12px;border-radius:14px;background:var(--s2);border:1.5px solid var(--line)}
+.bsearch svg{color:var(--muted)}
+.bsearch input{flex:1;min-width:0;border:0;background:none;font:500 16px var(--body);color:var(--ink);outline:0;height:42px}
+.bsearch input::-webkit-search-cancel-button{display:none}
+.bsearch .clr{width:40px;height:40px;border-radius:50%;display:none;place-items:center;color:var(--muted)}
+.bsearch.has .clr{display:grid}
+.bchips{display:flex;gap:6px;margin-top:8px}
+.bchips button{flex:1 1 auto;min-width:0;min-height:44px;padding:0 6px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);font:700 13px var(--head);white-space:nowrap}
+.bchips button[aria-pressed=true]{background:color-mix(in srgb,var(--c) 18%,var(--surface));border-color:var(--c);color:var(--ink)}
+.bchips button[aria-pressed=false]{color:var(--muted)}
+.row{display:flex;gap:12px;align-items:center;width:100%;min-height:60px;padding:8px 0;border-top:1px solid var(--line);text-align:left}
+.row:first-child{border-top:0}
+.row .ic{flex:none;width:40px;height:40px;border-radius:50%;background:var(--c);color:var(--pinink);display:grid;place-items:center}
+.row .t{flex:1;min-width:0}
+.row b{display:block;font:700 15px var(--head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{display:block;color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .d{flex:none;text-align:right;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.row .fr{display:inline-block;font:800 11px var(--head);color:var(--hikes);margin-left:6px}
+.hint{font-size:12.5px;color:var(--muted);margin:2px 0 6px}
+.cthumb{height:120px;border-radius:14px;margin:10px 0 0;overflow:hidden;position:relative;display:grid;place-items:center;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 45%,var(--surface)));color:var(--pinink)}
+.cthumb svg{width:44px;height:44px;stroke-width:1.4;opacity:.9}
+.cthumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hero:has(img) span{display:none}
+.wxl{font-size:12px;color:var(--muted);display:block;margin-bottom:2px}
+.sharebtn{margin:6px 0 0}
+.originb{display:inline-block;background:color-mix(in srgb,var(--you) 18%,transparent);color:var(--ink);border-radius:999px;padding:2px 10px;font:700 12px var(--head)}
+</style>
+</head>
+<body>
+<div id="map" aria-label="Map of adventure places"></div>
+<div id="nomap" role="status"></div>
+<div id="top">
+  <div id="chips" role="group" aria-label="Layers"></div>
+  <div id="seg" role="group" aria-label="Trip mode">
+    <button id="m-day" aria-pressed="true">Day trip</button>
+    <button id="m-night" aria-pressed="false">Overnight</button>
+  </div>
+</div>
+<div id="rtools"><button class="rb" id="satbtn" aria-pressed="false" aria-label="Toggle satellite imagery"><svg class="i" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/></svg></button><button class="rb" id="locbtn" aria-pressed="false" aria-label="Use my location"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
+<div id="fab"><button id="go"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></svg>Where to this weekend?</button></div>
+<aside id="sheet" aria-live="polite" aria-label="Details"><div id="grab"><i></i></div><div id="shead"></div><div id="sbody"></div></aside>
+<div id="toast" role="status"></div>
+
+<script src="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.js"></script>
+<script>
+const PINS=[{"id":"bents-basin","name":"Bents Basin SCA","region":"Sydney and Blue Mountains","cost":"paid","sum":"Bush camping beside the Nepean River at Greendale, about an hour from Camden, with hot showers and a camp kitchen.","facts":{"Sites":"Tent, camper trailer, caravan or beside your vehicle","Cost":"Camping fee at booking, plus $8 park entry per vehicle per day","Gate":"Locked 6pm (May to Aug) or 8pm (Sep to Apr)","Check in/out":"2pm / 10am"},"has":["Hot showers and toilets","Electric and unpowered sites","Barbecues, picnic tables, camp kitchen","Quiet after 10pm"],"do":["Walk the Caleys Lookout track","Paddle, canoe or kayak on the Basin","Fish and barbecue by the water","Lifeguards patrol only in the Christmas school holidays"],"bring":"Drinking water, firewood, camping gear. No pets allowed.","near":{},"url":"https://www.nationalparks.nsw.gov.au/camping-and-accommodation/campgrounds/bents-basin-campground","warn":"May close for bad weather or fire danger.","tab":"camping","lat":-33.99,"lon":150.59},{"id":"jones-bridge","name":"Jones Bridge Campground","region":"Snowy and Monaro","cost":"free","sum":"Free riverside camp at Blowering near Tumut, with a two-night stay limit.","facts":{"Where":"West Blowering Rd, Wereboldera (near Tumut)","Stay":"Maximum 48 hours (2 nights)","Cost":"Free (community listing)","Sites":"Caravans and camper trailers listed"},"has":["Campground on both sides of the river","Fires allowed when no ban applies (listing)"],"do":["Swimming and fishing on the river and Blowering Dam","Walking trails and biking nearby","Boat ramp nearby"],"bring":"Check the stay limit and fire rules on arrival. I couldn't find an official page, so details come from a community listing.","near":{"hikes":["thermal-pool","blue-waterholes"]},"url":"https://www.exploroz.com/places/274132/nsw+jones-bridge-campground","urlLabel":"ExplorOz listing","warn":"Longer drive to the Kosciuszko walks (Yarrangobilly area), roughly 1 to 1.5 hours.","tab":"camping","lat":-35.4,"lon":148.1},{"id":"neat-acres","name":"Neat Acres Farmhouse","region":"North Coast","cost":"paid","sum":"A five-bedroom farmhouse stay rather than a campground, kept on the camping layer of your map.","facts":{"Type":"Accommodation (house)","Bedrooms":"Five"},"has":["Whole-house booking"],"do":["Use as a base for group weekends"],"bring":"I haven't researched this listing. Check the booking page for price, rules and location.","near":{},"tab":"camping"},{"id":"point-plomer","name":"Point Plomer campground","region":"North Coast","cost":"paid","sum":"Big beachside campground in Limeburners Creek National Park near Port Macquarie, with 84 sites.","facts":{"Sites":"84 unpowered, marked sites","Cost":"$8 per vehicle per day, fees paid at booking","Check in/out":"After 2pm at the onsite office / before 10am","Fires":"Hired braziers only"},"has":["Toilets and showers","Picnic tables, boat ramp, bins","Remote, so arrive prepared"],"do":["Swim at Barries Bay and a kid-friendly beach nearby","Surf, fish and walk","Birdwatching","Whale and dolphin spotting in winter and spring"],"bring":"Drinking and cooking water and a fuel stove. No tarps on the grass.","near":{},"url":"https://www.nationalparks.nsw.gov.au/camping-and-accommodation/campgrounds/point-plomer-campground","warn":"May close for bad weather or fire danger.","tab":"camping","lat":-31.39,"lon":152.97},{"id":"bendeela","name":"Bendeela Recreation Area","region":"Southern Highlands and Shoalhaven","cost":"free","sum":"Free riverside camping on the Kangaroo River arm of Lake Yarrunga, known for wild wombats.","facts":{"Distance":"About 150 km south of Sydney","Cost":"Free, with a small booking fee (about $6)","Managed":"WaterNSW","Facilities":"Basic, unpowered, no showers"},"has":["Toilet blocks in each section","Treated tap water","Open 24 hours, year round"],"do":["Spot wombats at dusk","Swim, fish and canoe on the river","Walk and explore Kangaroo Valley"],"bring":"Book ahead. Gas barbecues are not allowed during total fire bans, and wood fires have been reported as not allowed, so check the rules.","near":{"hikes":["kangaroo-valley","fitzroy","nellies-glen","blue-pool"],"food":["sara"]},"url":"https://www.waternsw.com.au/nsw-dams/greater-sydney-dams/bendeela-recreation-area","urlLabel":"WaterNSW page","warn":"May close during flooding, or when Tallowa Dam is spilling.","tab":"camping","lat":-34.69,"lon":150.52},{"id":"belanglo","name":"Belanglo State Forest","region":"Southern Highlands and Shoalhaven","cost":"free","sum":"Free pine forest camping just over an hour from Sydney. Dalys Clearing is the main camp.","facts":{"Cost":"Free","Access":"Dirt roads, 2WD fine but take care after rain","Dogs":"Allowed on a lead","Facilities":"Barbecues and toilets"},"has":["Level camp spot among pines","Barbecue and toilet facilities"],"do":["Campfire evenings when no fire ban applies","Forest walks and picnics"],"bring":"All water and food. No shops or clean water supply.","near":{"hikes":["fitzroy"],"food":["bistro-sociale","fire-kitchen"]},"url":"https://www.forestrycorporation.com.au/visit/forests/belanglo","urlLabel":"Forestry Corporation page","warn":"Parts of the forest have closed before. Check the closures page first.","tab":"camping","lat":-34.55,"lon":150.37},{"id":"wingello","name":"Wingello State Forest","region":"Southern Highlands and Shoalhaven","cost":"free","sum":"Free HQ Camp four kilometres from Wingello village, popular with mountain bikers.","facts":{"Cost":"Free","Booking":"Not bookable, first come first served","Facilities":"Barbecues and toilets","Fires":"Only when no fire ban applies"},"has":["Surrounded by radiata pine forest","Recently upgraded adventure park area"],"do":["Ride the mountain bike trails (Highland Trails club)","Walks through pine and hardwood forest"],"bring":"Water and firewood where allowed.","near":{"hikes":["fitzroy"],"food":["bistro-sociale","fire-kitchen"]},"url":"https://www.forestrycorporation.com.au/visit/forests/wingello","urlLabel":"Forestry Corporation page","warn":"Check closures, as parts shut for plantation work.","tab":"camping","lat":-34.73,"lon":150.17},{"id":"lake-yarrunga","name":"Lake Yarrunga (Kangaroo River)","region":"Southern Highlands and Shoalhaven","cost":"paid","sum":"Paddle-in riverside camps in Morton National Park, reached from Tallowa Dam.","facts":{"Access":"Canoe or kayak from Tallowa Dam","Coverage":"No mobile signal from the dam onwards","Alerts":"Some sites closed after fire damage"},"has":["Peaceful riverside camping","Flat water, good for beginners"],"do":["Paddle upstream towards Kangaroo Valley","Fish for bass and carp","Walk the 3.5 km Kangaroo River track to a secluded riverside picnic spot","Look for kingfishers and water dragons"],"bring":"Paddling gear, water, offline maps.","near":{"hikes":["kangaroo-valley","fitzroy"]},"url":"https://www.nationalparks.nsw.gov.au/camping-and-accommodation/campgrounds/lake-yarrunga-campgrounds-kangaroo-river","warn":"Check NPWS alerts before you go.","tab":"camping","lat":-34.72,"lon":150.35},{"id":"ingar","name":"Ingar campground","region":"Sydney and Blue Mountains","cost":"free","sum":"Remote bush camp for eight tents in Blue Mountains National Park, reached on foot.","facts":{"Sites":"8 unpowered, unmarked","Cost":"No camping fee, $6 booking fee","Access":"5 km Bedford Creek trail, or 13 km along Andersons trail","Safety":"Remote. File a trip intention form"},"has":["Toilets, barbecues, picnic tables"],"do":["Swim, paddle or lilo in the dam on Ingar Creek","Walk or cycle the Wentworth Falls to Woodford trail","Combine with the Wentworth Pass loop"],"bring":"All drinking and cooking water and firewood. Free personal locator beacon hire at the Blue Mountains Heritage Centre, Blackheath.","near":{"hikes":["wentworth"]},"url":"https://www.nationalparks.nsw.gov.au/camping-and-accommodation/campgrounds/ingar-campground","warn":"Steep sections, impassable in wet weather. A fire ban alert was active when I checked.","tab":"camping","lat":-33.72,"lon":150.44},{"id":"cathedral","name":"Cathedral Reserve Camping Grounds","region":"Sydney and Blue Mountains","cost":"unknown","sum":"Camping ground on Mount Irvine Road at Mount Wilson in the Blue Mountains.","facts":{"Address":"117 Mount Irvine Rd, Mount Wilson"},"has":[],"do":["Explore the Mount Wilson gardens and village nearby"],"bring":"I haven't confirmed fees, bookings or facilities for this one. Check before you go.","near":{},"tab":"camping","lat":-33.51,"lon":150.38},{"id":"dunphys","name":"Dunphys campground","region":"Sydney and Blue Mountains","cost":"free","sum":"Grassy campground in the Megalong Valley with 15 sites, wombats and kangaroos.","facts":{"Sites":"15 unpowered, unmarked","Cost":"No camping fee, $6 booking fee","Access":"Road runs through private property","Distance":"Under an hour from Katoomba and Blackheath"},"has":["Toilets, undercover gas barbecues, fire rings, picnic tables"],"do":["Walk Bellbird Point (short, family friendly, lovely in spring)","Carlons Creek track","Fish along the Coxs River","See ruins of a settler's cottage","Longer: Six Foot Track and Kanangra Walls hikes"],"bring":"Drinking and cooking water. Leave gates as you found them and watch for livestock.","near":{},"url":"https://www.nationalparks.nsw.gov.au/camping-and-accommodation/campgrounds/dunphys-campground","warn":"Remote. File a trip intention form for backcountry walks.","tab":"camping","lat":-33.7,"lon":150.2},{"id":"bittangabee","name":"Bittangabee campground","region":"South Coast","cost":"paid","sum":"31 marked sites at Green Cape in Beowa National Park, beside a small beach on the Light to Light walk.","facts":{"Sites":"31 unpowered, marked","Cost":"$8 per vehicle per day for the Green Cape area","Booking":"Online, up to 40 people or 9 sites","Coverage":"No mobile signal"},"has":["Toilets, barbecues, picnic tables","Suits motorhomes"],"do":["Swim, snorkel, dive and paddle at the little beach","Fish","Walk the Light to Light track","Visit the old storehouse ruins"],"bring":"Drinking water and firewood.","near":{},"url":"https://www.nationalparks.nsw.gov.au/camping-and-accommodation/campgrounds/bittangabee-campground","warn":"May close for bad weather or fire danger.","tab":"camping","lat":-37.2,"lon":149.94},{"id":"wheeny-creek","name":"Wheeny Creek campground","region":"Sydney and Blue Mountains","cost":"free","sum":"Closest of the free NPWS camps to Camden: 30 unmarked tent sites beside Wheeny Creek in Wollemi National Park.","facts":{"Sites":"30 unpowered, unmarked tent sites","Cost":"No camping fee, $6 booking fee","Where":"Near East Kurrajong and South Windsor","Contact":"1300 072 757"},"has":["Toilets, barbecue facilities, picnic tables"],"do":["Swimming spots and waterfalls","Birdwatching and canoeing","Lyrebird picnic area, plus Kingfisher, Boobook and Cheese Tree riverside areas"],"bring":"Drinking water, cooking water and firewood.","near":{"food":["archibald"]},"url":"https://www.nationalparks.nsw.gov.au/camping-and-accommodation/campgrounds/wheeny-creek-campground","warn":"May close for weather or fire danger.","tab":"camping","lat":-33.52,"lon":150.65},{"id":"brou-lake","name":"Brou Lake campground","region":"South Coast","cost":"free","sum":"Remote lakeside camp near Narooma behind a long, quiet beach.","facts":{"Sites":"Tents, plus small caravans and camper trailers, first come","Cost":"No camping fee, $6 booking fee","Facilities":"Toilets and picnic tables, unpowered","Supplies":"Bodalla and Narooma are close"},"has":["Remote and quiet"],"do":["Walk to Brou Beach and Jemisons Beach (dolphins sometimes)","Fish, swim, surf, kayak and canoe","Birdwatching","Spot potoroos at night"],"bring":"Drinking water.","near":{"beaches":["brou-beach","mystery-bay"],"hikes":["glasshouse"],"food":["bodalla-pub"]},"url":"https://www.nationalparks.nsw.gov.au/camping-and-accommodation/campgrounds/brou-lake-campground","tab":"camping","lat":-36.18,"lon":150.13},{"id":"tia-falls","name":"Tia Falls campground","region":"North and Tablelands","cost":"free","sum":"Six free sites in Oxley Wild Rivers National Park near Walcha, with an easy walk to the Tia Falls lookout.","facts":{"Sites":"6, marked, unpowered. Tents, camper trailers, caravans","Cost":"No camping fee, $6 booking fee","Booking":"Up to 12 people or 2 sites","Operator":"Walcha office"},"has":["Toilets, barbecues, picnic tables, fire pit"],"do":["Falls walk to the Tia Falls lookout (easy)","Longer Tiara walking track","About 20 nearby things to do, mostly waterfalls and lookouts"],"bring":"Swimming isn't mentioned on the park page.","near":{"hikes":["wollomombi","dangars"],"food":["wicklow"]},"url":"https://www.nationalparks.nsw.gov.au/camping-and-accommodation/campgrounds/tia-falls-campground","tab":"camping","lat":-31.07,"lon":151.7},{"id":"federal-falls","name":"Federal Falls campground","region":"North and Tablelands","cost":"free","sum":"Free tent campground with ten sites in Mount Canobolas State Conservation Area near Orange.","facts":{"Sites":"10, tents","Cost":"Free"},"has":["Walks from camp"],"do":["Scenic views and birdwatching","Drive up to the Mount Canobolas summit"],"bring":"I only have the headline facts for this one. Check the NPWS page.","near":{"hikes":["canobolas"]},"url":"https://www.nationalparks.nsw.gov.au/camping-and-accommodation/campgrounds/federal-falls-campground","tab":"camping","lat":-33.35,"lon":148.98},{"id":"waratah-gully","name":"Waratah Gully campground","region":"Snowy and Monaro","cost":"unknown","sum":"Four campsites near walking tracks in South East Forest National Park near Bombala.","facts":{"Sites":"4"},"has":[],"do":["Walking tracks from camp","See platypus at Bombala"],"bring":"I only have the headline facts for this one. Check the NPWS page for fees.","near":{"hikes":["bombala"]},"url":"https://www.nationalparks.nsw.gov.au/camping-and-accommodation/campgrounds/waratah-gully-campground","tab":"camping","lat":-36.95,"lon":149.3},{"id":"newnes","name":"Newnes Campground","region":"Sydney and Blue Mountains","cost":"unknown","sum":"Historic shale-oil valley in Wollemi National Park, close to the Glowworm Tunnel.","facts":{"Access":"No vehicle access when I checked: about a 10 km walk in because Wolgan Road has collapsed"},"has":[],"do":["Glowworm Tunnel and the old industrial ruins nearby"],"bring":"Check access before planning.","near":{"hikes":["glowworm"]},"url":"https://www.nationalparks.nsw.gov.au/camping-and-accommodation/campgrounds/newnes-campground","warn":"Road access may have changed. Check NPWS alerts.","tab":"camping","lat":-33.3,"lon":150.23},{"id":"kellys-falls","name":"Kellys Falls Track","kind":"Walk","region":"Illawarra","sum":"Walking track at Stanwell Tops in the Illawarra, close to the escarpment walk you enjoyed.","facts":{"Start":"Stanwell Tops"},"do":["Waterfall and escarpment views"],"bring":"I haven't added grade or distance for this one yet.","tab":"hikes","lat":-34.21,"lon":150.98},{"id":"blue-waterholes","name":"Blue Waterholes Trail and Clarke Gorge Walk","kind":"Walk","region":"Snowy and Monaro","sum":"Walk in the Kosciuszko National Park limestone country.","facts":{"Park":"Kosciuszko National Park"},"do":["Gorge and waterhole scenery"],"bring":"I haven't added grade or distance for this one yet.","tab":"hikes","lat":-35.8,"lon":148.6},{"id":"thermal-pool","name":"Thermal Pool Trail","kind":"Walk","region":"Snowy and Monaro","sum":"Trail to a thermal pool in the Snowy Mountains area.","facts":{"Park":"Kosciuszko National Park"},"do":["Soak in the thermal pool"],"bring":"I haven't added grade or distance for this one yet.","tab":"hikes","lat":-35.73,"lon":148.47},{"id":"kangaroo-valley","name":"Kangaroo Valley","kind":"Landmark","region":"Southern Highlands and Shoalhaven","sum":"Valley village and river country, a base for Bendeela, Lake Yarrunga and the Fitzroy Falls walks.","facts":{"Near":"Bendeela and Lake Yarrunga"},"do":["Village shops and cafes","Paddling on the Kangaroo River"],"bring":"","tab":"hikes","lat":-34.74,"lon":150.53},{"id":"karloo","name":"Karloo Walking Track (Royal NP)","kind":"Walk","region":"Sydney and Blue Mountains","sum":"Waterfall views, swimming at Karloo Pool and picnic spots.","facts":{"Distance":"10 km return","Time":"3 to 5 hours","Grade":"3","Parking":"Heathcote train station"},"do":["Swim at Karloo Pool","Return the same way, or continue via the Uloola track to Waterfall Station"],"bring":"","url":"https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/karloo-walking-track","tab":"hikes","lat":-34.09,"lon":151.01},{"id":"fitzroy","name":"Fitzroy Falls East Rim and Wildflower Walk","kind":"Walk","region":"Southern Highlands and Shoalhaven","sum":"Valley lookouts over Morton National Park. The first 1.25 km (Wildflower Walk) is an easy stroll.","facts":{"Distance":"6.7 km return","Time":"2 to 3 hours","Grade":"3","Parking":"Fitzroy Falls Visitor Centre, 1301 Nowra Rd (entry fee applies)"},"do":["Valley lookouts","Wildflowers in season"],"bring":"","url":"https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/east-rim-and-wildflower-walking-tracks","tab":"hikes","lat":-34.64,"lon":150.48},{"id":"wentworth","name":"Wentworth Pass Loop (Blue Mountains)","kind":"Walk","region":"Sydney and Blue Mountains","sum":"Seven waterfalls including Wentworth Falls and Empress Falls, with valley lookouts.","facts":{"Distance":"5 km loop","Time":"4 to 5 hours","Grade":"4, experienced bushwalkers","Parking":"Wentworth Falls picnic area, end of Falls Rd (busy 11am to 2pm)"},"do":["Steep descent via Slacks Stairs","Waterfalls and lookouts"],"bring":"National Pass had a rockfall closure, so check alerts first.","url":"https://www.nationalparks.nsw.gov.au/things-to-do/walking-tracks/wentworth-pass-loop-walking-track","tab":"hikes","lat":-33.72,"lon":150.37},{"id":"jingga","name":"Jingga walking track","kind":"Walk","region":"Sydney and Blue Mountains","sum":"Bush track to Jingga Pool in the Dharawal National Park area.","facts":{"Park":"Dharawal National Park"},"do":["Pair with Maddens Falls or Minerva Pool"],"bring":"I haven't added grade or distance for this one yet.","tab":"hikes","lat":-34.1,"lon":150.84},{"id":"maddens","name":"Maddens Falls Track (Dharawal NP)","kind":"Walk","region":"Sydney and Blue Mountains","sum":"Bush track down to a small waterfall and rock pool at Darkes Forest.","facts":{"Length":"Short return walk","Distance":"About an hour from Sydney"},"do":["Pair with Jingga Pool or Minerva Pool for a fuller day"],"bring":"Check park alerts before going.","url":"https://www.nationalparks.nsw.gov.au/visit-a-park/parks/dharawal-national-park","tab":"hikes","lat":-34.22,"lon":150.93},{"id":"uloola","name":"Uloola Walking Track (Royal NP)","kind":"Walk","region":"Sydney and Blue Mountains","sum":"Track from Lady Carrington Drive down to Uloola Falls along the Hacking River.","facts":{"Time":"A few hours return","Distance":"About an hour from Sydney"},"do":["Uloola Falls","River scenery"],"bring":"","url":"https://www.nationalparks.nsw.gov.au/visit-a-park/parks/royal-national-park","tab":"hikes","lat":-34.11,"lon":151.04},{"id":"aqua-pool","name":"Aqua Pool (Bargo)","kind":"Swim","region":"Sydney and Blue Mountains","sum":"Natural pool on Little River near Bargo, a short walk in.","facts":{"Distance":"About an hour from Sydney"},"do":["Swim in warm weather after dry spells"],"bring":"Water quality drops after rain.","tab":"hikes","lat":-34.3,"lon":150.58},{"id":"kingfisher","name":"Kingfisher Pool (Heathcote)","kind":"Swim","region":"Sydney and Blue Mountains","sum":"Popular creek-side swimming hole in Heathcote National Park, reached by a bush track from the campground.","facts":{"Distance":"About an hour from Sydney"},"do":["Swim","Picnic"],"bring":"Busy on hot weekends.","url":"https://www.nationalparks.nsw.gov.au/get-inspired/stories/jump-into-these-6-insta-worthy-wild-swimming-paradises","tab":"hikes","lat":-34.08,"lon":151.02},{"id":"nellies-glen","name":"Nellies Glen (Budderoo)","kind":"Swim","region":"Southern Highlands and Shoalhaven","sum":"The pin marks the picnic area and track start in Budderoo National Park. The waterfall and pool are a short walk along the track.","facts":{"Distance":"About 1.5 hours from Sydney"},"do":["Short walk to the waterfall and pool"],"bring":"","tab":"hikes","lat":-34.63,"lon":150.65},{"id":"blue-pool","name":"Blue Pool (Carrington Falls)","kind":"Swim","region":"Southern Highlands and Shoalhaven","sum":"Cool freshwater pool below Carrington Falls in Budderoo National Park.","facts":{"Distance":"About 1.5 hours from Sydney","Entry":"Park entry fee applies"},"do":["Swim","See Carrington Falls"],"bring":"Check track and water conditions first.","tab":"hikes","lat":-34.66,"lon":150.55},{"id":"rainbow-falls","name":"Rainbow Falls (Macquarie Pass)","kind":"Swim","region":"Southern Highlands and Shoalhaven","sum":"Waterfall and plunge pool on the Macquarie Rivulet, reached by the short Falls Walking Track.","facts":{"Distance":"About 1.5 hours from Sydney"},"do":["Swim in the plunge pool"],"bring":"Take care on wet rocks.","tab":"hikes","lat":-34.58,"lon":150.71},{"id":"jellybean","name":"Jellybean Pool (Glenbrook)","kind":"Swim","region":"Sydney and Blue Mountains","sum":"Family-friendly swimming spot on Glenbrook Creek in Blue Mountains National Park, a short walk from the car park.","facts":{"Distance":"About an hour from Sydney"},"do":["Swim","Picnic"],"bring":"Busy on summer weekends.","tab":"hikes","lat":-33.77,"lon":150.62},{"id":"glasshouse","name":"Glasshouse Rocks (Narooma)","kind":"Landmark","region":"South Coast","sum":"Coastal rock formations at Narooma. The pin sits on Glasshouse Rocks Road, close to the town and Surf Beach.","facts":{"Near":"Brou Lake campground"},"do":["Look at the formations","Combine with the beaches around Narooma"],"bring":"","tab":"hikes","lat":-36.22,"lon":150.13},{"id":"wollomombi","name":"Wollomombi Falls","kind":"Landmark","region":"North and Tablelands","sum":"Waterfall and gorge in Oxley Wild Rivers National Park. The pin marks the picnic area.","facts":{"Park":"Oxley Wild Rivers NP","Address":"Wollomombi Falls Rd, Hillgrove"},"do":["Main Falls Lookout","Chandler and Wollomombi walking tracks"],"bring":"","url":"https://www.nationalparks.nsw.gov.au/visit-a-park/parks/oxley-wild-rivers-national-park","tab":"hikes","lat":-30.5,"lon":152.02},{"id":"dangars","name":"Dangars Falls","kind":"Landmark","region":"North and Tablelands","sum":"Falls and gorge in Oxley Wild Rivers National Park near Armidale. The pin marks the picnic area.","facts":{"Park":"Oxley Wild Rivers NP"},"do":["Falls Lookout and Main Falls Walk","Dangars Gorge campground nearby"],"bring":"","tab":"hikes","lat":-30.57,"lon":151.77},{"id":"glowworm","name":"Glowworm Tunnel (Newnes)","kind":"Landmark","region":"Sydney and Blue Mountains","sum":"Old railway tunnel on the Newnes Plateau in Wollemi National Park. The pin sits on Glowworm Tunnel Road.","facts":{"Near":"Newnes campground"},"do":["Walk to the tunnel","See the old shale-oil ruins"],"bring":"Check road and access alerts first.","tab":"hikes","lat":-33.23,"lon":150.25},{"id":"canobolas","name":"Mount Canobolas summit","kind":"Landmark","region":"North and Tablelands","sum":"Summit lookout near Orange with an observation tower and the Summits walking track.","facts":{"Near":"Federal Falls campground"},"do":["Summit lookout views","Summits walking track"],"bring":"","tab":"hikes","lat":-33.35,"lon":148.99},{"id":"bombala","name":"Bombala Platypus Reserve","kind":"Landmark","region":"Snowy and Monaro","sum":"Riverside reserve on the Bombala River for platypus spotting.","facts":{"Near":"Waratah Gully campground"},"do":["Look for platypus at dawn and dusk"],"bring":"","tab":"hikes","lat":-36.91,"lon":149.24},{"id":"clontarf","name":"Clontarf Beach","trip":"Day trip","region":"Sydney","sum":"Sheltered harbour beach with a park behind it.","facts":{"Type":"Harbour beach","Trip":"Day trip"},"do":["Calm swimming","Picnics on the grass"],"bring":"","tab":"beaches","lat":-33.8,"lon":151.25},{"id":"kutti","name":"Kutti Beach","trip":"Day trip","region":"Sydney","sum":"Small, sheltered harbour beach at Vaucluse.","facts":{"Type":"Harbour beach","Trip":"Day trip"},"do":["Quiet swim","Short walks around Vaucluse"],"bring":"","tab":"beaches","lat":-33.85,"lon":151.28},{"id":"clovelly","name":"Clovelly Beach","trip":"Day trip","region":"Sydney","sum":"Narrow ocean inlet with calm water and concrete platforms, popular for snorkelling.","facts":{"Type":"Ocean inlet","Trip":"Day trip"},"do":["Snorkelling","Swimming in calm water"],"bring":"","tab":"beaches","lat":-33.91,"lon":151.26},{"id":"wattamolla","name":"Wattamolla","trip":"Day trip","region":"Sydney","sum":"Lagoon, waterfall and beach in Royal National Park.","facts":{"Park":"Royal National Park","Trip":"Day trip"},"do":["Swim in the lagoon","Walk the headland"],"bring":"Park entry fee applies. Busy on summer weekends.","tab":"beaches","lat":-34.13,"lon":151.12},{"id":"brou-beach","name":"Brou Beach","trip":"Overnight","region":"South Coast","sum":"Long, quiet beach behind Brou Lake campground near Narooma.","facts":{"Trip":"Overnight, camp at Brou Lake"},"do":["Walk the beach (dolphins sometimes)","Fish, swim and surf"],"bring":"","near":{"camps":["brou-lake"]},"tab":"beaches","lat":-36.16,"lon":150.16},{"id":"mystery-bay","name":"Mystery Bay","trip":"Overnight","region":"South Coast","sum":"Village and beaches south of Narooma, with Pooles Beach, 1080 Beach and a sightseeing lookout close by.","facts":{"Trip":"Overnight or long day from Narooma"},"do":["Lookout","Swim at the nearby beaches"],"bring":"","tab":"beaches","lat":-36.31,"lon":150.12},{"id":"volcanos","name":"Volcanos Steakhouse","area":"Wetherill Park","kind":"Steak","sum":"Your pick for steak in Sydney's west.","tab":"food","lat":-33.84,"lon":150.9,"site":"https://volcanos.com.au/locations/nsw/wetherill-park/","siteLabel":"Official website","img":"https://volcanos.com.au/wp-content/uploads/2024/02/wetherill-park-vert_0000_0Y6A7157.jpg"},{"id":"mwco-cq","name":"The Meat & Wine Co, Circular Quay","area":"Circular Quay","kind":"Steak","sum":"Premium steakhouse on O'Connell Street.","tab":"food","lat":-33.86,"lon":151.21,"site":"https://themeatandwineco.com/sydney-restaurants/circular-quay/","siteLabel":"Official website"},{"id":"mwco-parra","name":"The Meat & Wine Co, Parramatta","area":"Parramatta","kind":"Steak","sum":"Same steakhouse, western Sydney.","tab":"food","lat":-33.81,"lon":151.0,"site":"https://themeatandwineco.com/sydney-restaurants/parramatta/","siteLabel":"Official website"},{"id":"mwco-bv","name":"The Meat & Wine Co, Bella Vista","area":"Bella Vista","kind":"Steak","sum":"Same steakhouse, north-west Sydney.","tab":"food","lat":-33.73,"lon":150.95,"site":"https://themeatandwineco.com/sydney-restaurants/bella-vista/","siteLabel":"Official website","img":"https://themeatandwineco.com/wp-content/uploads/2024/09/MWC-360-tours-Bella-Vista.webp"},{"id":"margaret","name":"Margaret","area":"Double Bay","kind":"Fine dining","sum":"Modern Australian restaurant in Double Bay.","tab":"food","lat":-33.877,"lon":151.24,"site":"https://www.margaret.com.au/","siteLabel":"Official website"},{"id":"firedoor","name":"Firedoor","area":"Surry Hills","kind":"Fine dining","sum":"Open-fire cooking restaurant in Surry Hills.","tab":"food","lat":-33.885,"lon":151.21,"site":"https://www.firedoor.com.au/","siteLabel":"Official website","img":"https://firedoor.com.au/wp-content/uploads/2026/06/2024_06_13-Firedoor-T.Wholohan_021.jpg"},{"id":"gidley","name":"The Gidley","area":"Sydney CBD","kind":"Steak","sum":"Steakhouse in the city.","tab":"food","lat":-33.87,"lon":151.21,"site":"https://www.liquidandlarder.com.au/venues/the-gidley/","siteLabel":"Venue page","img":"https://www.liquidandlarder.com.au/wp-content/uploads/Copy-of-TheGidley_ContentShoot_CREDIT_DominicLoneragan_100321_0064-scaled.avif"},{"id":"rockpool","name":"Rockpool Bar & Grill","area":"Sydney CBD","kind":"Steak","sum":"High-end grill in the city.","tab":"food","lat":-33.865,"lon":151.21,"site":"https://hunterstreethospitality.com.au/venues/rockpool/","siteLabel":"Venue page","img":"https://hunterstreethospitality.com.au/wp-content/uploads/2026/05/img-21.jpg"},{"id":"bistecca","name":"Bistecca","area":"Sydney CBD","kind":"Steak","sum":"Italian-style steakhouse in the city.","tab":"food","lat":-33.866,"lon":151.205,"site":"https://www.liquidandlarder.com.au/venues/bistecca/","siteLabel":"Venue page","img":"https://www.liquidandlarder.com.au/wp-content/uploads/Bistecca-Entrance-scaled.avif"},{"id":"lilys","name":"Lilys Restaurant, Bar & Cafe","area":"Prestons","kind":"Local favourite","sum":"One of the places you already enjoy.","tab":"food","lat":-33.94,"lon":150.87},{"id":"317","name":"Restaurant 317","area":"Parramatta","kind":"Local favourite","sum":"Italian restaurant, another of your regulars.","tab":"food","lat":-33.815,"lon":151.0,"site":"https://317.com.au/","siteLabel":"Official website","img":"https://317.com.au/wp-content/uploads/2024/02/20230626-317-3-1536x1024.jpg"},{"id":"montonis","name":"Montoni's","area":"Camden","kind":"Local favourite","sum":"Close to home in Camden.","tab":"food","lat":-34.054,"lon":150.696,"site":"https://www.sydney.com/destinations/sydney/sydney-west/camden/food-and-drink/montonis-camden","siteLabel":"Sydney.com listing (no own site found)"},{"id":"positano","name":"Bar Positano","area":"Surry Hills","kind":"Italian","sum":"Italian in Surry Hills.","tab":"food","lat":-33.88,"lon":151.21,"site":"https://www.opentable.com.au/r/bar-positano-surry-hills","siteLabel":"OpenTable page (no own site found)"},{"id":"sara","name":"Sara Dining","area":"Berry","kind":"Fine dining","sum":"Dining stop in Berry on the South Coast road.","tab":"food","lat":-34.78,"lon":150.7,"site":"https://www.saradining.com.au/","siteLabel":"Official website"},{"id":"aged","name":"Aged Steakhouse","area":"Liverpool","kind":"Steak","sum":"Steakhouse in south-west Sydney.","tab":"food","lat":-33.92,"lon":150.92,"site":"https://agedsteakhouse.com.au/","siteLabel":"Official website","img":"https://agedsteakhouse.com.au/wp-content/uploads/2025/11/about1.jpg"},{"id":"7cutz","name":"7 Cutz Steakhouse","area":"Wollongong","kind":"Steak","sum":"Wollongong steakhouse (formerly Meat & Grain).","tab":"food","lat":-34.425,"lon":150.89,"site":"https://7cutzsteakhouse.com.au/","siteLabel":"Official website","img":"https://images.squarespace-cdn.com/content/v1/64d43c8e6eb31f79bf48266f/1754666164803-4VBOOLDT7LWZF1PEWEQM/meatandgrain_sophietyler_dec2024055A1011.jpg"},{"id":"fire-kitchen","name":"Fire Kitchen","area":"Bundanoon","kind":"Southern Highlands","sum":"Handy for Belanglo and Wingello weekends.","tab":"food","lat":-34.65,"lon":150.3,"site":"https://osbornhouse.com.au/dining/","siteLabel":"Osborn House dining page","img":"https://osbornhouse.com.au/wp-content/uploads/2021/11/Untitled-design-2021-11-29T165936.470-1024x576.png"},{"id":"bistro-sociale","name":"Bistro Sociale","area":"Bowral","kind":"Southern Highlands","sum":"Handy for Belanglo and Wingello weekends.","tab":"food","lat":-34.48,"lon":150.42,"site":"https://beridahotel.com.au/bistro-sociale/","siteLabel":"Venue page","img":"https://beridahotel.com.au/wp-content/uploads/2026/05/BISTRO-SOCIALE-Dine-Drink.webp"},{"id":"argyle","name":"Argyle House","area":"Camden","kind":"Local favourite","sum":"Camden dining close to home.","tab":"food","lat":-34.055,"lon":150.693,"site":"https://www.argylehousecamden.com.au/","siteLabel":"Official website","img":"https://static.wixstatic.com/media/48b0e8_a0a5fc28ca76471bb9808b08be7056d2%7Emv2.png/v1/fit/w_2500,h_1330,al_c/48b0e8_a0a5fc28ca76471bb9808b08be7056d2%7Emv2.png"},{"id":"archibald","name":"Archibald Hotel","area":"Kurrajong Heights","kind":"Pub","sum":"Pub bistro on Bells Line of Road, known as \"the view with a pub\" for its outlook over the Sydney basin. Near Wheeny Creek.","site":"https://www.firsttable.com.au/sydney/hawkesbury/kurrajong-heights/archibald-hotel","tab":"food","lat":-33.54,"lon":150.69,"siteLabel":"Booking page (First Table)","img":"https://mop.firsttable.com/api/image/restaurant/og/5099/0ee2bb18511732fb013adbf7b622795fadbac2803"},{"id":"bodalla-pub","name":"Bodalla Pub","area":"Bodalla","kind":"Pub","sum":"Established in 1875 as the Bodalla Arms Hotel, with no pool tables or pokies. Near Brou Lake.","site":"https://www.visitnsw.com/destinations/south-coast/batemans-bay-and-eurobodalla/bodalla/food-and-drink/bodalla-pub","tab":"food","lat":-36.1,"lon":150.04,"siteLabel":"VisitNSW listing","img":"https://assets.atdw-online.com.au/images/bc01f190545c14dbda58ed0433757248.jpeg"},{"id":"wicklow","name":"Wicklow Hotel","area":"Armidale","kind":"Pub","sum":"In Armidale since 1852 and the New England region's oldest licensed establishment. Near Tia Falls.","site":"https://www.agfg.com.au/bar/wicklow-hotel-25296","tab":"food","lat":-30.51,"lon":151.665,"siteLabel":"Good Food Guide listing (no own site found)"}];
+</script>
+<script>
+/*ENGINE_START*/
+const CAMDEN={lat:-34.054,lon:150.696};
+let ORIGIN=CAMDEN;
+function setOrigin(o){ORIGIN=o||CAMDEN;}
+const POPULAR=['wattamolla','wentworth','karloo','kingfisher','clovelly','fitzroy','jellybean','kangaroo-valley','blue-pool','bents-basin','bendeela','wollomombi','point-plomer','rainbow-falls'];
+const DAY_MAX_MIN=150;
+function hav(a,b,c,d){const R=6371,r=Math.PI/180,dl=(c-a)*r,dn=(d-b)*r;const x=Math.sin(dl/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x));}
+function driveMin(p){return Math.round(hav(ORIGIN.lat,ORIGIN.lon,p.lat,p.lon)*1.35/70*60);}
+function fmtDur(m){if(m<5)return'under 5m';m=Math.round(m/5)*5;const h=Math.floor(m/60),r=m%60;return h?(r?h+'h '+r+'m':h+'h'):r+'m';}
+function isFree(p){if(p.cost==='free')return true;if(p.tab==='beaches'||p.tab==='hikes')return !/fee|entry|\$/i.test(JSON.stringify(p.facts||{})+' '+(p.bring||''));return false;}
+function isSwim(p){if(p.tab==='beaches')return true;if(p.tab==='hikes')return /swim|pool|waterhole|lagoon|plunge/i.test(p.name+' '+p.sum+' '+(p.do||[]).join(' '));return false;}
+function codeLabel(c){if(c===0)return'Clear';if(c<=2)return'Mostly sunny';if(c===3)return'Overcast';if(c<=48)return'Fog';if(c<=57)return'Drizzle';if(c<=67)return'Rain';if(c<=77)return'Snow';if(c<=82)return'Showers';if(c<=86)return'Snow showers';return'Thunderstorms';}
+/* returns [[delta,text,good]] for one day */
+function weatherParts(p,d){
+  const o=[],t=Math.round(d.tmax),r=Math.round(d.pp),w=Math.round(d.wind),n=d.name,uv=d.uv;
+  const add=(x,s)=>o.push([x,s,x>0]);
+  if(d.code>=95)add(-20,'Thunderstorms forecast '+n);
+  if(p.tab==='beaches'){
+    if(t>=26&&r<40)add(25,'Swimming weather: '+t+'\u00b0C and '+r+'% rain '+n);
+    else if(t>=26)add(6,'Warm enough to swim ('+t+'\u00b0C) but '+r+'% rain '+n);
+    else if(t<20)add(-18,'Cool for the beach ('+t+'\u00b0C '+n+')');
+    else add(4,'Mild beach day ('+t+'\u00b0C '+n+')');
+    if(r>=50)add(-22,r+'% chance of rain '+n);else if(r>=30)add(-8,r+'% chance of showers '+n);
+    if(w>=40)add(-10,'Windy ('+w+' km/h '+n+')');
+    if(uv>=11)add(-3,'Extreme UV ('+Math.round(uv)+'): slip slop slap');
+  }else if(p.tab==='hikes'){
+    const sw=isSwim(p);
+    if(t>=32)add(sw?-10:-26,'Hot for walking ('+t+'\u00b0C '+n+')');
+    else if(t>=28)add(sw?-3:-14,'Warm walk ('+t+'\u00b0C '+n+')');
+    else if(t>=12&&t<=25)add(12,'Good walking weather ('+t+'\u00b0C '+n+')');
+    else if(t<12)add(-8,'Chilly ('+t+'\u00b0C '+n+')');
+    if(r>=50)add(-26,r+'% chance of rain '+n+': slippery tracks');else if(r>=30)add(-10,r+'% chance of showers '+n);
+    if(w>=45)add(-8,'Strong wind ('+w+' km/h '+n+')');
+    if(sw&&t>=26&&r<40)add(20,'Swimming weather: a cool dip at the end ('+t+'\u00b0C '+n+')');
+  }else if(p.tab==='food'){
+    if(r>=50)add(5,'Wet '+n+' suits a long lunch indoors');
+    else if(t>=18&&t<=30&&r<30)add(3,'Pleasant day for a drive ('+t+'\u00b0C '+n+')');
+  }else if(p.tab==='camping'){
+    if(r>=50)add(-25,r+'% chance of rain '+n);else if(r>=30)add(-10,r+'% chance of showers '+n);
+    if(w>=45)add(-15,'Strong wind ('+w+' km/h '+n+')');
+    if(t>=35)add(-15,'Very hot ('+t+'\u00b0C '+n+')');
+    else if(t>=16&&t<=29&&r<30)add(12,'Great camping weather ('+t+'\u00b0C, '+r+'% rain '+n+')');
+    else if(t<9)add(-10,'Cold ('+t+'\u00b0C '+n+')');
+  }
+  return o;
+}
+function evaluate(p,wx,opt){
+  const mins=driveMin(p),camp=p.tab==='camping';
+  if(opt.mode==='night'&&!camp)return{p,mins,excluded:true,why:'Not a campsite'};
+  if(opt.mode==='day'&&camp)return{p,mins,excluded:true,why:'Campsite, switch to Overnight'};
+  if(opt.mode==='day'&&mins>DAY_MAX_MIN)return{p,mins,excluded:true,why:'About '+fmtDur(mins)+' away (approx): too far for a day trip'};
+  if(mins>360)return{p,mins,excluded:true,why:'About '+fmtDur(mins)+' away (approx): too far for a weekend'};
+  const days=(wx&&wx.byId&&wx.byId[p.id]&&wx.byId[p.id].days)||[];
+  let parts=[],bestDay=null,wsum=0,usedDays=[];
+  if(opt.mode==='day'){
+    let best=null;
+    days.forEach(d=>{const pp=weatherParts(p,d);const s=pp.reduce((a,x)=>a+x[0],0);if(!best||s>best.s)best={s,pp,d};});
+    if(best){parts=best.pp.slice();bestDay=best.d;wsum=best.s;usedDays=[best.d];}
+  }else{
+    const sat=days.find(d=>d.dow===6)||days[0],sun=days.find(d=>d.dow===0&&d!==sat)||days[1];
+    if(sat){weatherParts(p,sat).forEach(x=>parts.push([x[0]*0.7,x[1],x[0]>0]));bestDay=sat;usedDays.push(sat);}
+    if(sun){usedDays.push(sun);weatherParts(p,sun).forEach(x=>{if(x[0]<0||x[0]>=10)parts.push([x[0]*0.3,x[1],x[0]>0]);});}
+  }
+  if(opt.mode==='day'){
+    const dl=10-mins/DAY_MAX_MIN*28;
+    parts.push([dl,mins<=90?'Short drive: '+(mins<5?'under 5m':'about '+fmtDur(mins))+' (approx)':'About '+fmtDur(mins)+' drive (approx)',dl>=2]);
+  }else{
+    const dl=6-mins/330*18;
+    parts.push([dl,mins<=150?'Close for a camp: about '+fmtDur(mins)+' (approx)':'About '+fmtDur(mins)+' drive (approx)',dl>=2]);
+  }
+  if(p.tab==='food')parts.push([-7,'',false]);
+  if(camp&&p.cost==='free')parts.push([10,'Free campsite',true]);
+  if(camp&&p.cost==='paid')parts.push([-2,'Paid camping (booking needed)',false]);
+  const seen=opt.visited&&opt.visited.has&&opt.visited.has(p.id);
+  if(seen)parts.push([-12,'You have been here before',false]);else parts.push([8,'New for you: not visited yet',true]);
+  const score=Math.round(Math.max(0,Math.min(100,50+parts.reduce((a,x)=>a+x[0],0))));
+  return{p,mins,score,parts,day:bestDay,used:usedDays,popular:POPULAR.indexOf(p.id)>=0};
+}
+function rankAll(pins,wx,opt){
+  const ok=pins.filter(p=>p.lat!=null&&p.lon!=null&&(!opt.layers||opt.layers[p.cat||p.tab]!==false)&&(!opt.free||isFree(p)));
+  const ev=ok.map(p=>evaluate(p,wx,opt));
+  return{ranked:ev.filter(e=>!e.excluded).sort((a,b)=>b.score-a.score||a.mins-b.mins),excluded:ev.filter(e=>e.excluded)};
+}
+function pickSet(ranked,rng,jitter){
+  if(!ranked.length)return[];
+  const cut=(ranked[Math.min(2,ranked.length-1)].score)-6;
+  let pool=ranked.filter(e=>e.score>=cut);
+  if(pool.length<6)pool=ranked.slice(0,6);
+  pool=pool.slice(0,10);
+  const keyed=pool.map(e=>({e,k:e.score+(jitter?rng()*jitter:0)})).sort((a,b)=>b.k-a.k).map(x=>x.e);
+  const out=[],cnt={};
+  for(const e of keyed){if((cnt[e.p.tab]||0)>=2)continue;out.push(e);cnt[e.p.tab]=(cnt[e.p.tab]||0)+1;if(out.length===3)break;}
+  for(const e of keyed){if(out.length>=3)break;if(out.indexOf(e)<0)out.push(e);}
+  return out.sort((a,b)=>b.score-a.score);
+}
+function whyNot(picked,rankedAll,excluded){
+  const ids=new Set(picked.map(e=>e.p.id));
+  const cand=rankedAll.filter(e=>e.popular&&!ids.has(e.p.id));
+  if(cand.length){
+    const e=cand[0];
+    const bad=e.parts.filter(x=>x[0]<0&&x[1]).sort((a,b)=>a[0]-b[0])[0];
+    const third=picked.length?picked[picked.length-1].score:e.score;
+    return{name:e.p.name,id:e.p.id,text:bad?bad[1]+'.':'Just narrowly behind: scored '+e.score+' vs '+third+'.'};
+  }
+  const x=excluded.filter(e=>e.popular&&!ids.has(e.p.id)&&/away/.test(e.why))[0];
+  if(x)return{name:x.p.name,id:x.p.id,text:x.why+'.'};
+  return null;
+}
+/* weather helpers */
+const SEAS_T=[26,26,24,22,19,17,16,18,20,22,24,25],SEAS_P=[45,50,45,40,35,35,30,30,30,35,40,40],SEAS_UV=[12,11,9,6,4,3,3,5,7,9,11,12];
+function weekendDates(now){const dow=now.getDay();const sat=new Date(now.getFullYear(),now.getMonth(),now.getDate()+((6-dow+7)%7));const sun=new Date(sat.getFullYear(),sat.getMonth(),sat.getDate()+1);if(dow===0){const s=new Date(now.getFullYear(),now.getMonth(),now.getDate());return[new Date(s.getFullYear(),s.getMonth(),s.getDate()+6),s];}return[sat,sun];}
+function seasonalWeather(pins,now){
+  const ds=weekendDates(now),byId={};
+  pins.forEach(p=>{if(p.lat==null)return;
+    const m=ds[0].getMonth();let t=SEAS_T[m]+(p.lat+34)*0.6;
+    if(/Blue Mountains|Snowy|Kosciuszko|Orange|Armidale|Canobolas|Oxley|Wollemi|Newnes|Highlands|Thermal|Blue Waterholes/i.test(p.name+' '+(p.region||'')+' '+(p.area||'')))t-=5;
+    byId[p.id]={days:ds.map(d=>({date:d,dow:d.getDay(),name:d.getDay()===6?'Sat':'Sun',code:3,tmax:t,pp:SEAS_P[m],wind:22,uv:SEAS_UV[m]}))};});
+  return{source:'est',byId};
+}
+function parseWeather(json,list){
+  const arr=Array.isArray(json)?json:[json];if(arr.length!==list.length)throw new Error('len');
+  const byId={};
+  arr.forEach((o,i)=>{const dd=o&&o.daily;if(!dd||!dd.time)throw new Error('shape');
+    const all=dd.time.map((t,k)=>{const dt=new Date(t+'T00:00:00');return{date:t,dow:dt.getDay(),name:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][dt.getDay()],code:dd.weather_code[k]??3,tmax:dd.temperature_2m_max[k]??22,pp:dd.precipitation_probability_max[k]??0,wind:dd.wind_speed_10m_max[k]??15,uv:dd.uv_index_max[k]??6};});
+    let we=all.filter(x=>x.dow===6||x.dow===0);if(!we.length)we=all.slice(-2);
+    byId[list[i].id]={days:we.slice(0,2)};});
+  return{source:'live',byId};
+}
+/*ENGINE_END*/
+</script>
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const G={
+ camping:'<path d="M3.5 21 14 3"/><path d="M20.5 21 10 3"/><path d="M15.5 21 12 15l-3.5 6"/><path d="M2 21h20"/>',
+ beaches:'<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>',
+ hikes:'<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>',
+ swim:'<path d="M12 2.5s6 6.2 6 10.8a6 6 0 0 1-12 0C6 8.7 12 2.5 12 2.5z"/><path d="M9.5 14.5a2.6 2.6 0 0 0 2.5 2"/>',
+ food:'<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+ check:'<path d="M20 6 9 17l-5-5"/>',x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+ shuffle:'<path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/>',
+ nav:'<path d="m3 11 19-9-9 19-2-8z"/>',ext:'<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',back:'<path d="m15 18-6-6 6-6"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>'};
+const ic=(k,cls)=>'<svg class="i'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+G[k]+'</svg>';
+const CATS={camping:'Camping',beaches:'Beaches',hikes:'Hikes',swim:'Swim holes',food:'Food'};
+const CAT1={camping:'Camp',beaches:'Beach',hikes:'Hike',swim:'Swim hole',food:'Food'};
+const byId={};PINS.forEach(p=>{p.cat=(p.tab==='hikes'&&p.kind==='Swim')?'swim':p.tab;byId[p.id]=p;});
+const S={mode:'day',layers:{camping:true,beaches:true,hikes:true,swim:true,food:true},picks:null,view:'browse',detail:null,wx:null,visited:new Set(),active:null,snap:'hidden',sat:false,free:false,q:'',loc:null};
+let map=null,markers={},homeM=null,youM=null;
+/* storage */
+const KEY='adventureVisited_v1';
+try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(a))a.forEach(x=>S.visited.add(x));}catch(e){}
+function saveVisited(){try{localStorage.setItem(KEY,JSON.stringify([...S.visited]));}catch(e){}}
+const MKEY='adventureMode_v1';
+try{const m=localStorage.getItem(MKEY);if(m==='day'||m==='night')S.mode=m;}catch(e){}
+function saveMode(){try{localStorage.setItem(MKEY,S.mode);}catch(e){}}
+const originName=()=>S.loc?'your location':'Camden';
+const originQ=()=>S.loc?S.loc.lat.toFixed(4)+','+S.loc.lon.toFixed(4):'Camden+NSW';
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2400);}
+/* chips */
+function renderChips(){
+  $('#chips').innerHTML=Object.keys(CATS).map(k=>'<button class="chip" data-k="'+k+'" style="--c:var(--'+k+')" aria-pressed="'+S.layers[k]+'"><span class="dot">'+ic(k)+'</span>'+CATS[k]+'</button>').join('');
+}
+function renderBChips(){const el=$('#bchips');if(!el)return;el.innerHTML=Object.keys(CATS).map(k=>'<button data-bk="'+k+'" style="--c:var(--'+k+')" aria-pressed="'+S.layers[k]+'">'+CATS[k]+'</button>').join('')+'<button data-bk="free" style="--c:var(--hikes)" aria-pressed="'+S.free+'">Free</button>';}
+function layersChanged(){renderChips();renderBChips();applyLayers();if(S.picks)recompute(false);else if(S.view==='browse')renderBrowseList();}
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.dataset.k;S.layers[k]=!S.layers[k];layersChanged();});
+function setMode(m,init){S.mode=m;if(!init)saveMode();$('#m-day').setAttribute('aria-pressed',m==='day');$('#m-night').setAttribute('aria-pressed',m==='night');
+  if(m==='night'&&!S.layers.camping){S.layers.camping=true;renderChips();renderBChips();applyLayers();}
+  if(S.picks&&!init)recompute(false);}
+$('#m-day').onclick=()=>setMode('day');$('#m-night').onclick=()=>setMode('night');
+/* weather */
+function startWeather(){
+  const list=PINS.filter(p=>p.lat!=null);
+  const now=new Date(),dow=now.getDay();const fd=Math.min(16,Math.max(3,((7-dow)%7)+1));
+  const url='https://api.open-meteo.com/v1/forecast?latitude='+list.map(p=>p.lat.toFixed(2)).join(',')+'&longitude='+list.map(p=>p.lon.toFixed(2)).join(',')+'&daily=weather_code,temperature_2m_max,precipitation_probability_max,wind_speed_10m_max,uv_index_max&timezone=Australia%2FSydney&forecast_days='+fd;
+  const ctl=typeof AbortController!=='undefined'?new AbortController():null;const to=setTimeout(()=>ctl&&ctl.abort(),9000);
+  S.wxP=fetch(url,ctl?{signal:ctl.signal}:{}).then(r=>{if(!r.ok)throw new Error('http');return r.json();}).then(j=>{S.wx=parseWeather(j,list);S.wx.at=new Date();}).catch(()=>{S.wx=seasonalWeather(PINS,new Date());}).then(()=>{clearTimeout(to);});
+}
+function wxNote(){if(!S.wx)return'';return S.wx.source==='live'?'<div class="note">Weather: Open-Meteo forecast for Saturday and Sunday. Drive times from '+originName()+', approx (straight line x1.35 at 70 km/h).</div>':'<div class="note"><span class="note off">Offline estimate</span> Forecast unavailable, so weather is a seasonal guess. Drive times from '+originName()+', approx.</div>';}
+function dayLine(d){return '<b>'+esc(d.name)+'</b> '+esc(codeLabel(d.code))+', '+Math.round(d.tmax)+'\u00b0C, '+Math.round(d.pp)+'% rain, wind '+Math.round(d.wind)+' km/h, UV '+Math.round(d.uv);}
+/* picks */
+function opts(){return{mode:S.mode,layers:S.layers,visited:S.visited,free:S.free};}
+function recompute(reroll){
+  const r=rankAll(PINS,S.wx,opts());
+  const prev=S.picks?S.picks.items.map(e=>e.p.id).sort().join():'';
+  let items=[];
+  for(let i=0;i<12;i++){items=pickSet(r.ranked,Math.random,reroll?10:0);if(!reroll||items.map(e=>e.p.id).sort().join()!==prev||r.ranked.length<=3)break;}
+  S.picks={items,whyNot:whyNot(items,r.ranked,r.excluded),count:r.ranked.length};
+  S.view='picks';S.active=null;S.detail=null;
+  refreshMarkers();render();
+}
+$('#go').onclick=async()=>{
+  $('#go').disabled=true;if(S.wxP)await S.wxP;$('#go').disabled=false;
+  recompute(false);setSnap('half');fitPicks();$('#sbody').scrollTop=0;
+};
+function fitPicks(){
+  if(!map||!S.picks||!S.picks.items.length)return;
+  const b=new maplibregl.LngLatBounds([ORIGIN.lon,ORIGIN.lat],[ORIGIN.lon,ORIGIN.lat]);
+  S.picks.items.forEach(e=>b.extend([e.p.lon,e.p.lat]));
+  try{map.fitBounds(b,{padding:mapPad(70),maxZoom:10,duration:700});}catch(e){}
+}
+function mapPad(x){const w=innerWidth;if(w>=900)return{top:140,bottom:x,left:420+x,right:x};const h=innerHeight;const vis=S.snap==='peek'?132:S.snap==='full'?h*.9:h*.52;return{top:150,left:x/2,right:x/2,bottom:(S.snap==='hidden'?0:vis)+30};}
+/* render */
+function render(){
+  const h=$('#shead'),b=$('#sbody');
+  if(S.view==='detail'&&S.detail){renderDetail(h,b);return;}
+  if(!S.picks){S.view='browse';renderBrowse(h,b);return;}
+  const it=S.picks.items;
+  h.innerHTML='<div class="hrow"><h2>Your picks</h2><button class="btn a" id="reroll" aria-label="Re-roll picks">'+ic('shuffle')+'Re-roll</button>'+(it.length?'<button class="ib" id="sharep" aria-label="Copy picks to share">'+ic('share')+'</button>':'')+'<button class="ib" id="closep" aria-label="Back to browse">'+ic('x')+'</button></div>'+
+   '<div class="sub">'+(S.mode==='day'?'Day trip within about 2.5h of ':'Overnight camp, Saturday night, from ')+esc(originName())+(S.free?' &middot; free only':'')+' &middot; '+S.picks.count+' places scored</div>'+
+   (it.length?'<div class="minis">'+it.map((e,i)=>'<button data-f="'+e.p.id+'"><b>'+(i+1)+'</b>'+esc(e.p.name.replace(/ \(.*/,'').slice(0,22))+'</button>').join('')+'</div>':'');
+  if(!it.length){b.innerHTML='<div class="empty">No places match. Check the layer chips, Free filter and trip mode.</div>'+wxNote();}
+  else b.innerHTML=it.map((e,i)=>card(e,i)).join('')+
+   (S.picks.whyNot?'<div class="whynot"><b>Why not '+esc(S.picks.whyNot.name)+'?</b> '+esc(S.picks.whyNot.text)+'</div>':'')+
+   '<button class="btn sharebtn" id="sharep2">'+ic('share')+'Copy picks to share</button>'+wxNote();
+  syncActive();
+}
+/* browse */
+function hay(p){return [p.name,p.area,p.region,p.kind,p.trip,CATS[p.cat],CAT1[p.cat],p.sum,p.cost,isFree(p)?'free':'',isSwim(p)?'swim swimming':'',(p.do||[]).join(' ')].join(' ').toLowerCase();}
+function browseList(){
+  const toks=S.q.toLowerCase().split(/\s+/).filter(Boolean);
+  return PINS.filter(p=>S.layers[p.cat]&&(!S.free||isFree(p))&&toks.every(t=>hay(p).indexOf(t)>=0))
+    .map(p=>({p,km:p.lat!=null?hav(ORIGIN.lat,ORIGIN.lon,p.lat,p.lon):null}))
+    .sort((a,b)=>(a.km==null)-(b.km==null)||a.km-b.km);
+}
+function renderBrowse(h,b){
+  if(!$('#q')){
+    h.innerHTML='<div class="bsearch" id="bs">'+ic('search')+'<input id="q" type="search" placeholder="Search places, areas, swim, free" aria-label="Search places" autocomplete="off" enterkeyhint="search"><button class="clr" id="qclr" aria-label="Clear search">'+ic('x')+'</button></div><div class="bchips" id="bchips" role="group" aria-label="Filter places"></div>';
+    const q=$('#q');q.value=S.q;$('#bs').classList.toggle('has',!!S.q);
+    q.addEventListener('input',()=>{S.q=q.value.trim();$('#bs').classList.toggle('has',!!S.q);renderBrowseList();});
+    q.addEventListener('focus',()=>{if(innerWidth<900&&S.snap==='peek')setSnap('half');});
+    q.addEventListener('keydown',e=>{if(e.key==='Enter')q.blur();});
+    $('#qclr').onclick=()=>{q.value='';S.q='';$('#bs').classList.remove('has');renderBrowseList();q.focus();};
+    renderBChips();
+  }
+  renderBrowseList();
+}
+function renderBrowseList(){
+  const b=$('#sbody');if(!b||S.view!=='browse')return;
+  const list=browseList();
+  const rows=list.map(({p,km})=>{const m=km!=null?Math.round(km*1.35/70*60):null;
+    return '<button class="row" data-r="'+p.id+'"><span class="ic" style="--c:var(--'+p.cat+')">'+ic(p.cat)+'</span><span class="t"><b>'+esc(p.name)+(isFree(p)?'<span class="fr">FREE</span>':'')+'</b><small>'+esc(CAT1[p.cat])+' &middot; '+esc(p.area||p.region||'')+(p.kind&&p.tab!=='camping'?' &middot; '+esc(p.kind):'')+'</small></span><span class="d">'+(km!=null?Math.round(km)+' km<br>~'+fmtDur(m):'no pin')+'</span></button>';}).join('');
+  b.innerHTML='<div class="hint">'+list.length+' place'+(list.length===1?'':'s')+', nearest to <span class="originb">'+esc(originName())+'</span> first. Drive times approx.</div><div class="acts" style="margin:0 0 6px"><button class="btn a" id="go2">'+ic('shuffle')+'Pick my weekend</button><button class="btn" id="loc2">'+ic('nav')+(S.loc?'Back to Camden':'Use my location')+'</button></div>'+(rows||'<div class="empty">No places match. Try clearing the search or turning on more layers.</div>');
+}
+function card(e,i){
+  const p=e.p,good=e.parts.filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,3),bad=e.parts.filter(x=>x[0]<=-8).sort((a,b)=>a[0]-b[0]).slice(0,1);
+  const vis=S.visited.has(p.id);
+  const link=p.site?{u:p.site,l:p.siteLabel||'Official website'}:p.url?{u:p.url,l:p.urlLabel||'Official page'}:null;
+  const est=S.wx&&S.wx.source==='est';
+  return '<article class="card" data-id="'+p.id+'"><div class="top" data-f="'+p.id+'"><div class="rank">'+(i+1)+'</div><div style="flex:1;min-width:0"><h3>'+esc(p.name)+'</h3><div class="meta"><span class="tag" style="--c:var(--'+p.cat+')">'+ic(p.cat)+CAT1[p.cat]+'</span><span>'+esc(p.area||p.region||'')+'</span><span>'+(e.mins<5?'':'~')+fmtDur(e.mins)+' drive (approx)</span><span class="score">'+e.score+' match</span></div></div></div>'+
+   '<div class="cthumb" style="--c:var(--'+p.cat+')" data-f="'+p.id+'">'+ic(p.cat)+(p.img?'<img alt="" loading="lazy" referrerpolicy="no-referrer" src="'+esc(p.img)+'" onerror="this.remove()">':'')+'</div>'+
+   (e.used&&e.used.length?'<div class="wx"><span class="wxl">Forecast used'+(est?' (offline estimate)':'')+'</span>'+e.used.map(d=>'<div>'+dayLine(d)+'</div>').join('')+'</div>':'')+
+   '<ul class="why">'+good.map(x=>'<li>'+esc(x[1])+'</li>').join('')+bad.map(x=>'<li class="bad">'+esc(x[1])+'</li>').join('')+'</ul>'+
+   '<div class="acts"><button class="btn p" data-d="'+p.id+'">Details</button><button class="btn'+(vis?' on':'')+'" data-v="'+p.id+'">'+(vis?ic('check')+'Visited':'Mark visited')+'</button><a class="btn" target="_blank" rel="noopener" href="'+dirUrl(p)+'">'+ic('nav')+'Directions</a>'+(link?'<a class="btn" target="_blank" rel="noopener" href="'+esc(link.u)+'">'+ic('ext')+esc(link.l)+'</a>':'')+'</div></article>';
+}
+const mapUrl=p=>'https://www.google.com/maps/search/?api=1&query='+p.lat+','+p.lon;
+const dirUrl=p=>'https://www.google.com/maps/dir/?api=1&origin='+originQ()+'&destination='+p.lat+','+p.lon;
+function renderDetail(h,b){
+  const p=byId[S.detail],e=p.lat!=null?evaluate(p,S.wx,{mode:p.tab==='camping'?'night':'day',visited:S.visited}):null;
+  const vis=S.visited.has(p.id);
+  h.innerHTML='<div class="hrow">'+'<button class="ib" id="back" aria-label="Back to '+(S.picks?'picks':'list')+'">'+ic('back')+'</button>'+'<h2>'+esc(p.name)+'</h2><button class="ib" id="closed" aria-label="Close">'+ic('x')+'</button></div><div class="meta" style="margin-top:6px"><span class="tag" style="--c:var(--'+p.cat+')">'+ic(p.cat)+CAT1[p.cat]+'</span><span>'+esc(p.area||p.region||'')+'</span>'+(p.kind&&p.tab!=='camping'?'<span>'+esc(p.kind)+'</span>':'')+(p.cost?'<span>'+(p.cost==='free'?'Free':p.cost==='paid'?'Paid':'Cost unknown')+'</span>':'')+'</div>';
+  const facts=p.facts?Object.keys(p.facts):[];
+  const days=S.wx&&S.wx.byId[p.id]?S.wx.byId[p.id].days:[];
+  const lst=(t,a)=>a&&a.length?'<h3 class="sec">'+t+'</h3><ul class="l">'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'';
+  const near=p.near&&typeof p.near==='object'?Object.keys(p.near):[];
+  b.innerHTML='<div class="hero" style="--c:var(--'+p.cat+')">'+ic(p.cat)+(p.img?'<img alt="" referrerpolicy="no-referrer" src="'+esc(p.img)+'" onerror="this.remove()">':'')+'<span>No photo yet</span></div>'+
+   '<p class="sum">'+esc(p.sum)+'</p>'+
+   (e?'<div class="sub">About '+fmtDur(e.mins)+' from '+esc(originName())+' (approx)</div>':'<div class="sub">No coordinates yet, so not scored</div>')+
+   (days.length?'<h3 class="sec">This weekend'+(S.wx.source==='est'?' (offline estimate)':'')+'</h3><div class="dwx">'+days.map(d=>'<div>'+dayLine(d)+'</div>').join('')+'</div>':'')+
+   (facts.length?'<h3 class="sec">Facts</h3><dl class="f">'+facts.map(k=>'<dt>'+esc(k)+'</dt><dd>'+esc(p.facts[k])+'</dd>').join('')+'</dl>':'')+
+   lst('Things to do',p.do)+lst('Has',p.has)+
+   (p.bring?'<h3 class="sec">Bring</h3><p style="margin:0;font-size:14px">'+esc(p.bring)+'</p>':'')+
+   (near.length?'<h3 class="sec">Nearby</h3><ul class="l">'+near.map(k=>'<li>'+esc(k)+(typeof p.near[k]==='string'?': '+esc(p.near[k]):'')+'</li>').join('')+'</ul>':'')+
+   (p.warn?'<div class="warn">'+esc(p.warn)+'</div>':'')+
+   '<div class="acts" style="margin-top:18px"><button class="btn'+(vis?' on':' a')+'" data-v="'+p.id+'">'+(vis?ic('check')+'Visited (tap to undo)':'Mark visited')+'</button>'+
+   (p.site?'<a class="btn p" target="_blank" rel="noopener" href="'+esc(p.site)+'">'+ic('ext')+esc(p.siteLabel||'Official website')+'</a>':'')+
+   (p.lat!=null?'<a class="btn'+(p.site?'':' p')+'" target="_blank" rel="noopener" href="'+dirUrl(p)+'">'+ic('nav')+'Directions</a><a class="btn" target="_blank" rel="noopener" href="'+mapUrl(p)+'">Google Maps</a>':'')+
+   (p.url?'<a class="btn" target="_blank" rel="noopener" href="'+esc(p.url)+'">'+ic('ext')+esc(p.urlLabel||'More info')+'</a>':'')+
+   '</div>';
+}
+function syncActive(){
+  document.querySelectorAll('.card').forEach(c=>c.classList.toggle('act',c.dataset.id===S.active));
+  Object.keys(markers).forEach(id=>{markers[id].el.classList.toggle('act',id===S.active);markers[id].el.parentNode.style.zIndex=id===S.active?6:(markers[id].el.classList.contains('pick')?5:'');});
+}
+/* sheet events */
+const sheet=$('#sheet');
+function setSnap(s){S.snap=s;sheet.className=s==='hidden'?'':'s-'+s;document.body.classList.toggle('sheet-on',s!=='hidden');document.body.classList.toggle('bpeek',s==='peek'&&S.view==='browse');}
+document.addEventListener('click',e=>{
+  const t=e.target;let el;
+  if(el=t.closest('[data-v]')){const id=el.dataset.v;if(S.visited.has(id)){S.visited.delete(id);toast('Removed from visited');}else{S.visited.add(id);toast('Marked visited. Re-roll will favour new places.');}saveVisited();updPinVisited(id);const y=$('#sbody').scrollTop;render();$('#sbody').scrollTop=y;return;}
+  if(el=t.closest('[data-d]')){openDetail(el.dataset.d,true);return;}
+  if(el=t.closest('[data-r]')){openDetail(el.dataset.r,false);return;}
+  if(el=t.closest('[data-bk]')){const k=el.dataset.bk;if(k==='free')S.free=!S.free;else S.layers[k]=!S.layers[k];layersChanged();return;}
+  if(t.closest('#sharep,#sharep2')){sharePicks();return;}
+  if(el=t.closest('[data-f]')){focusPick(el.dataset.f);return;}
+  if(t.closest('#reroll')){recompute(true);toast('Shuffled close-scoring picks');fitPicks();$('#sbody').scrollTop=0;return;}
+  if(t.closest('#closep')){S.picks=null;S.active=null;S.view='browse';refreshMarkers();render();setSnap('peek');return;}
+  if(t.closest('#closed')){S.detail=null;S.active=null;S.view=S.picks?'picks':'browse';render();setSnap('peek');syncActive();return;}
+  if(t.closest('#back')){S.view=S.picks?'picks':'browse';S.detail=null;S.active=null;render();syncActive();return;}
+});
+function focusPick(id){S.active=id;S.view='picks';if(S.picks)render();syncActive();const p=byId[id];if(map&&p&&p.lat!=null){map.flyTo({center:[p.lon,p.lat],zoom:Math.max(map.getZoom(),9.5),padding:mapPad(20),duration:700});}
+  if(innerWidth<900&&S.snap==='half'){}
+  const c=document.querySelector('.card[data-id="'+id+'"]');if(c)c.scrollIntoView({behavior:'smooth',block:'nearest'});}
+function openDetail(id,keep){S.detail=id;S.view='detail';S.active=id;render();syncActive();$('#sbody').scrollTop=0;if(S.snap==='hidden'||S.snap==='peek')setSnap('half');else if(keep&&S.snap==='half')setSnap('full');else setSnap(S.snap);
+  const p=byId[id];if(map&&p.lat!=null)map.flyTo({center:[p.lon,p.lat],zoom:Math.max(map.getZoom(),9.5),padding:mapPad(20),duration:700});}
+/* drag */
+(function(){
+  let sy=0,sv=0,drag=false;
+  const H=()=>innerHeight;
+  const vis=()=>H()-sheet.getBoundingClientRect().top;
+  function down(e){if(innerWidth>=900||e.target.closest('button,a,input'))return;drag=true;sy=e.clientY;sv=vis();sheet.classList.add('dragging');try{e.currentTarget.setPointerCapture(e.pointerId);}catch(x){}}
+  function move(e){if(!drag)return;const v=Math.max(40,Math.min(H()*.92,sv-(e.clientY-sy)));sheet.style.transform='translateY('+(H()*.92-v)+'px)';}
+  function up(e){if(!drag)return;drag=false;sheet.classList.remove('dragging');const v=vis();sheet.style.transform='';
+    const dy=e.clientY-sy;const snaps=[['peek',132],['half',H()*.52],['full',H()*.92]];
+    if(v<80&&dy>0){setSnap('peek');return;}
+    let tgt=snaps.reduce((a,b)=>Math.abs(b[1]-v)<Math.abs(a[1]-v)?b:a)[0];
+    if(Math.abs(dy)<6){tgt=S.snap==='peek'?'half':S.snap==='half'?'full':'half';}
+    setSnap(tgt);}
+  ['grab','shead'].forEach(id=>{const el=$('#'+id);el.addEventListener('pointerdown',down);el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);});
+})();
+/* markers */
+function mk(p){
+  const el=document.createElement('div');el.className='pin';el.style.setProperty('--c','var(--'+p.cat+')');el.setAttribute('role','button');el.setAttribute('aria-label',p.name);el.tabIndex=0;
+  el.innerHTML=ic(p.cat)+'<span class="rk"></span><span class="vis">'+ic('check')+'</span>';
+  if(S.visited.has(p.id))el.classList.add('visited');
+  const act=()=>{if(S.picks&&S.picks.items.some(e=>e.p.id===p.id)&&S.view==='picks'&&false){}openDetail(p.id,false);};
+  el.addEventListener('click',ev=>{ev.stopPropagation();act();});
+  el.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();act();}});
+  const w=document.createElement('div');w.appendChild(el);w.setAttribute('aria-label',p.name);
+  return el;
+}
+function updPinVisited(id){if(markers[id])markers[id].el.classList.toggle('visited',S.visited.has(id));}
+function applyLayers(){Object.keys(markers).forEach(id=>{markers[id].el.parentNode.style.display=(S.layers[byId[id].cat]&&(!S.free||isFree(byId[id])))?'':'none';});}
+function refreshMarkers(){
+  const pk={};if(S.picks)S.picks.items.forEach((e,i)=>pk[e.p.id]=i+1);
+  const any=Object.keys(pk).length>0;
+  Object.keys(markers).forEach(id=>{const el=markers[id].el;const r=pk[id];el.classList.toggle('pick',!!r);el.classList.toggle('dim',any&&!r);el.querySelector('.rk').textContent=r||'';el.parentNode.style.zIndex=r?5:'';});
+}
+/* map */
+function initMap(){
+  if(typeof maplibregl==='undefined'){$('#nomap').style.display='block';$('#nomap').textContent='The map library could not load (offline?). Picks still work: tap Where to this weekend? to see them as cards.';return;}
+  const dark=matchMedia('(prefers-color-scheme: dark)').matches;
+  try{
+    map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/'+(dark?'dark':'positron'),center:[150.9,-34.4],zoom:6.2,attributionControl:{compact:true},dragRotate:false});
+    map.touchZoomRotate&&map.touchZoomRotate.disableRotation();
+    let warned=false;map.on('error',()=>{if(!warned){warned=true;const n=$('#nomap');n.style.display='block';n.textContent='Map tiles could not load. Pins and picks still work.';setTimeout(()=>n.style.display='none',6000);}});
+    const b=new maplibregl.LngLatBounds();
+    PINS.forEach(p=>{if(p.lat==null)return;const el=mk(p);const m=new maplibregl.Marker({element:el.parentNode,anchor:'bottom'}).setLngLat([p.lon,p.lat]).addTo(map);markers[p.id]={m,el};b.extend([p.lon,p.lat]);});
+    const he=document.createElement('div');he.className='home';he.innerHTML='<span class="homel">Camden (home)</span>';homeM=new maplibregl.Marker({element:he}).setLngLat([CAMDEN.lon,CAMDEN.lat]).addTo(map);
+    map.fitBounds(b,{padding:{top:130,bottom:110,left:30,right:30},duration:0,maxZoom:8});
+    map.on('click',()=>{if(S.snap==='full')setSnap('half');});
+    const zc=()=>$('#map').classList.toggle('lowz',map.getZoom()<8);map.on('zoom',zc);map.on('load',zc);zc();
+  }catch(e){map=null;$('#nomap').style.display='block';$('#nomap').textContent='The map could not start. Picks still work as cards.';}
+}
+$('#satbtn').onclick=function(){
+  if(!map)return;S.sat=!S.sat;this.setAttribute('aria-pressed',S.sat);
+  try{
+    if(S.sat){if(!map.getSource('sat'))map.addSource('sat',{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,attribution:'Imagery Esri'});
+      if(!map.getLayer('sat'))map.addLayer({id:'sat',type:'raster',source:'sat'});}
+    else if(map.getLayer('sat'))map.removeLayer('sat');
+  }catch(e){toast('Satellite unavailable');}
+};
+/* locate me */
+function setLocBtn(){const b=$('#locbtn');const l2=$('#loc2');if(l2)l2.lastChild.textContent=S.loc?'Back to Camden':'Use my location';b.setAttribute('aria-pressed',!!S.loc);b.setAttribute('aria-label',S.loc?'Using your location (tap to go back to Camden)':'Use my location');}
+function applyOrigin(){
+  setOrigin(S.loc?{lat:S.loc.lat,lon:S.loc.lon}:CAMDEN);setLocBtn();
+  if(map){if(youM){youM.remove();youM=null;}if(S.loc){const y=document.createElement('div');y.className='you';y.setAttribute('aria-label','You are here');youM=new maplibregl.Marker({element:y}).setLngLat([S.loc.lon,S.loc.lat]).addTo(map);}}
+  if(S.picks)recompute(false);else if(S.view==='detail')render();else renderBrowseList();
+}
+document.addEventListener('click',e=>{if(e.target.closest('#loc2'))$('#locbtn').click();if(e.target.closest('#go2'))$('#go').click();});
+$('#locbtn').onclick=function(){
+  if(S.loc){S.loc=null;applyOrigin();toast('Back to Camden');return;}
+  if(!window.isSecureContext||!navigator.geolocation){toast('Location needs a secure (https) page. Using Camden.');return;}
+  this.disabled=true;const btn=this;
+  navigator.geolocation.getCurrentPosition(pos=>{
+    btn.disabled=false;const c={lat:pos.coords.latitude,lon:pos.coords.longitude};
+    if(hav(c.lat,c.lon,CAMDEN.lat,CAMDEN.lon)>1200){toast('You look to be outside NSW. Keeping Camden.');return;}
+    S.loc=c;applyOrigin();toast('Using your location for drive times and picks');
+    if(map)try{map.flyTo({center:[c.lon,c.lat],zoom:Math.max(map.getZoom(),8.5),padding:mapPad(20),duration:700});}catch(e){}
+  },err=>{btn.disabled=false;toast(err&&err.code===1?'Location permission denied. Using Camden.':'Could not get your location. Using Camden.');},{enableHighAccuracy:false,timeout:10000,maximumAge:300000});
+};
+/* share */
+function pickText(){
+  if(!S.picks||!S.picks.items.length)return'';
+  const est=S.wx&&S.wx.source==='est';
+  return 'Weekend picks ('+(S.mode==='day'?'day trip':'overnight')+' from '+originName()+(est?', offline weather estimate':'')+'):\n'+S.picks.items.map((e,i)=>{
+    const d=e.day;return (i+1)+'. '+e.p.name+' - '+(e.mins<5?'':'about ')+fmtDur(e.mins)+' drive'+(d?', '+d.name+' '+Math.round(d.tmax)+'\u00b0C, '+Math.round(d.pp)+'% rain, wind '+Math.round(d.wind)+' km/h':'')+'\n   '+mapUrl(e.p);}).join('\n');
+}
+function sharePicks(){
+  const t=pickText();if(!t)return;
+  const done=()=>toast('Picks copied. Paste them into a message.');
+  const fb=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();ok?done():toast('Could not copy. Select and copy manually.');}catch(e){toast('Could not copy on this browser.');}};
+  if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fb);else fb();
+}
+setMode(S.mode,true);renderChips();initMap();startWeather();render();setSnap('peek');
+
+window.__app={S,recompute,setSnap,pickText,applyOrigin,get map(){return map;}};
+})();
+</script>
+</body>
+</html>
