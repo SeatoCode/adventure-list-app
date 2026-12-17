@@ -35,6 +35,20 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;str
 #seg{align-self:flex-start;display:inline-flex;background:var(--surface);border:1.5px solid var(--line);border-radius:999px;padding:3px;box-shadow:0 2px 8px rgba(16,24,32,.12)}
 #seg button{min-height:40px;padding:0 14px;border-radius:999px;font-family:var(--head);font-weight:700;font-size:13.5px;color:var(--muted)}
 #seg button[aria-pressed=true]{background:var(--primary);color:var(--on-primary)}
+/* filter tile */
+#ftile{position:fixed;right:12px;top:max(10px,env(safe-area-inset-top));z-index:7;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#fbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px 0 14px;border-radius:999px;background:var(--surface);border:1.5px solid var(--line);box-shadow:0 2px 8px rgba(16,24,32,.12);font:700 13.5px var(--head);color:var(--ink)}
+#fbtn .chev{width:16px;height:16px;transition:transform .2s}
+#ftile.open #fbtn .chev{transform:rotate(180deg)}
+#fpanel{display:none;flex-direction:column;gap:4px;min-width:200px;padding:8px;border-radius:18px;background:var(--surface);border:1.5px solid var(--line);box-shadow:var(--shadow)}
+#ftile.open #fpanel{display:flex}
+.fopt{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px 0 8px;border-radius:12px;font:700 14px var(--head);color:var(--ink);text-align:left}
+.fopt .dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:var(--pinink);flex:none}
+.fopt .dot svg{width:16px;height:16px}
+.fopt[aria-pressed=false]{color:var(--muted)}
+.fopt[aria-pressed=false] .dot{background:var(--s2);color:var(--muted);filter:grayscale(1)}
+.fopt[aria-pressed=true]{background:color-mix(in srgb,var(--c) 16%,var(--surface))}
+.fopt[data-solo=true]{outline:2px solid var(--c);outline-offset:-2px}
 /* CTA */
 #fab{position:fixed;left:0;right:0;bottom:max(26px,env(safe-area-inset-bottom));z-index:6;display:flex;justify-content:center;pointer-events:none;transition:opacity .2s,transform .25s}
 #go{pointer-events:auto;display:inline-flex;align-items:center;gap:10px;min-height:64px;padding:0 28px 0 22px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-family:var(--head);font-weight:800;font-size:19px;letter-spacing:-.01em;box-shadow:0 10px 30px rgba(229,72,77,.45),0 2px 6px rgba(0,0,0,.2)}
@@ -185,12 +199,12 @@ body.bpeek #go{pointer-events:auto}
 <div id="map" aria-label="Map of adventure places"></div>
 <div id="nomap" role="status"></div>
 <div id="top">
-  <div id="chips" role="group" aria-label="Layers"></div>
-  <div id="seg" role="group" aria-label="Trip mode">
+    <div id="seg" role="group" aria-label="Trip mode">
     <button id="m-day" aria-pressed="true">Day trip</button>
     <button id="m-night" aria-pressed="false">Overnight</button>
   </div>
 </div>
+<div id="ftile"><button id="fbtn" aria-expanded="false" aria-haspopup="true" aria-controls="fpanel"><svg class="i" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg><span id="flabel">All places</span><svg class="i chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><div id="fpanel" role="group" aria-label="Filter places"></div></div>
 <div id="rtools"><button class="rb" id="satbtn" aria-pressed="false" aria-label="Toggle satellite imagery"><svg class="i" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 12 10 5 10-5"/><path d="m2 17 10 5 10-5"/></svg></button><button class="rb" id="locbtn" aria-pressed="false" aria-label="Use my location"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></div>
 <div id="fab"><button id="go"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></svg>Where to this weekend?</button></div>
 <aside id="sheet" aria-live="polite" aria-label="Details"><div id="grab"><i></i></div><div id="shead"></div><div id="sbody"></div></aside>
@@ -340,6 +354,7 @@ const G={
  camping:'<path d="M3.5 21 14 3"/><path d="M20.5 21 10 3"/><path d="M15.5 21 12 15l-3.5 6"/><path d="M2 21h20"/>',
  beaches:'<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>',
  hikes:'<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>',
+ filter:'<path d="M3 5h18l-7 8v6l-4 2v-8z"/>',
  swim:'<path d="M12 2.5s6 6.2 6 10.8a6 6 0 0 1-12 0C6 8.7 12 2.5 12 2.5z"/><path d="M9.5 14.5a2.6 2.6 0 0 0 2.5 2"/>',
  food:'<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
  check:'<path d="M20 6 9 17l-5-5"/>',x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
@@ -349,7 +364,7 @@ const ic=(k,cls)=>'<svg class="i'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-h
 const CATS={camping:'Camping',beaches:'Beaches',hikes:'Hikes',swim:'Swim holes',food:'Food'};
 const CAT1={camping:'Camp',beaches:'Beach',hikes:'Hike',swim:'Swim hole',food:'Food'};
 const byId={};PINS.forEach(p=>{p.cat=(p.tab==='hikes'&&p.kind==='Swim')?'swim':p.tab;byId[p.id]=p;});
-const S={mode:'day',layers:{camping:true,beaches:true,hikes:true,swim:true,food:true},picks:null,view:'browse',detail:null,wx:null,visited:new Set(),active:null,snap:'hidden',sat:false,free:false,q:'',loc:null};
+const S={mode:'day',layers:{camping:true,beaches:true,hikes:true,swim:true,food:true},picks:null,view:'browse',detail:null,wx:null,visited:new Set(),active:null,snap:'hidden',sat:false,free:false,q:'',loc:null,fopen:false};
 let map=null,markers={},homeM=null,youM=null;
 /* storage */
 const KEY='adventureVisited_v1';
@@ -362,14 +377,28 @@ const originName=()=>S.loc?'your location':'Camden';
 const originQ=()=>S.loc?S.loc.lat.toFixed(4)+','+S.loc.lon.toFixed(4):'Camden+NSW';
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2400);}
 /* chips */
-function renderChips(){
-  $('#chips').innerHTML=Object.keys(CATS).map(k=>'<button class="chip" data-k="'+k+'" style="--c:var(--'+k+')" aria-pressed="'+S.layers[k]+'"><span class="dot">'+ic(k)+'</span>'+CATS[k]+'</button>').join('');
+const CATKEYS=Object.keys(CATS);
+function filterLabel(){const on=CATKEYS.filter(k=>S.layers[k]);const base=on.length===CATKEYS.length?'All places':on.length===1?CATS[on[0]]:on.length+' types';return base+(S.free?' · Free':'');}
+function renderFilter(){
+  const on=CATKEYS.filter(k=>S.layers[k]),all=on.length===CATKEYS.length;
+  $('#flabel').textContent=filterLabel();
+  $('#fbtn').setAttribute('aria-expanded',S.fopen?'true':'false');
+  $('#ftile').classList.toggle('open',!!S.fopen);
+  $('#fpanel').innerHTML='<button class="fopt" data-fk="all" style="--c:var(--primary)" aria-pressed="'+all+'"><span class="dot">'+ic('filter')+'</span>All places</button>'+
+   CATKEYS.map(k=>'<button class="fopt" data-fk="'+k+'" style="--c:var(--'+k+')" aria-pressed="'+(all?'false':S.layers[k])+'" data-solo="'+(!all&&S.layers[k])+'"><span class="dot">'+ic(k)+'</span>'+CATS[k]+'</button>').join('')+
+   '<button class="fopt" data-fk="free" style="--c:var(--hikes)" aria-pressed="'+S.free+'"><span class="dot">'+ic('check')+'</span>Free only</button>';
 }
-function renderBChips(){const el=$('#bchips');if(!el)return;el.innerHTML=Object.keys(CATS).map(k=>'<button data-bk="'+k+'" style="--c:var(--'+k+')" aria-pressed="'+S.layers[k]+'">'+CATS[k]+'</button>').join('')+'<button data-bk="free" style="--c:var(--hikes)" aria-pressed="'+S.free+'">Free</button>';}
-function layersChanged(){renderChips();renderBChips();applyLayers();if(S.picks)recompute(false);else if(S.view==='browse')renderBrowseList();}
-$('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.dataset.k;S.layers[k]=!S.layers[k];layersChanged();});
+function pickCat(k){
+  const on=CATKEYS.filter(x=>S.layers[x]);
+  if(k==='all'||(on.length===1&&on[0]===k)){CATKEYS.forEach(x=>S.layers[x]=true);}
+  else{CATKEYS.forEach(x=>S.layers[x]=(x===k));}
+}
+function layersChanged(){renderFilter();applyLayers();if(S.picks)recompute(false);}
+$('#fbtn').addEventListener('click',e=>{e.stopPropagation();S.fopen=!S.fopen;renderFilter();});
+$('#fpanel').addEventListener('click',e=>{const b=e.target.closest('[data-fk]');if(!b)return;e.stopPropagation();const k=b.dataset.fk;if(k==='free')S.free=!S.free;else pickCat(k);layersChanged();});
+document.addEventListener('click',e=>{if(S.fopen&&!e.target.closest('#ftile')){S.fopen=false;renderFilter();}});
 function setMode(m,init){S.mode=m;if(!init)saveMode();$('#m-day').setAttribute('aria-pressed',m==='day');$('#m-night').setAttribute('aria-pressed',m==='night');
-  if(m==='night'&&!S.layers.camping){S.layers.camping=true;renderChips();renderBChips();applyLayers();}
+  if(m==='night'&&!S.layers.camping){S.layers.camping=true;renderFilter();applyLayers();}
   if(S.picks&&!init)recompute(false);}
 $('#m-day').onclick=()=>setMode('day');$('#m-night').onclick=()=>setMode('night');
 /* weather */
@@ -413,7 +442,7 @@ function render(){
   h.innerHTML='<div class="hrow"><h2>Your picks</h2><button class="btn a" id="reroll" aria-label="Re-roll picks">'+ic('shuffle')+'Re-roll</button>'+(it.length?'<button class="ib" id="sharep" aria-label="Copy picks to share">'+ic('share')+'</button>':'')+'<button class="ib" id="closep" aria-label="Back to browse">'+ic('x')+'</button></div>'+
    '<div class="sub">'+(S.mode==='day'?'Day trip within about 2.5h of ':'Overnight camp, Saturday night, from ')+esc(originName())+(S.free?' &middot; free only':'')+' &middot; '+S.picks.count+' places scored</div>'+
    (it.length?'<div class="minis">'+it.map((e,i)=>'<button data-f="'+e.p.id+'"><b>'+(i+1)+'</b>'+esc(e.p.name.replace(/ \(.*/,'').slice(0,22))+'</button>').join('')+'</div>':'');
-  if(!it.length){b.innerHTML='<div class="empty">No places match. Check the layer chips, Free filter and trip mode.</div>'+wxNote();}
+  if(!it.length){b.innerHTML='<div class="empty">No places match. Check the filter, Free only and trip mode.</div>'+wxNote();}
   else b.innerHTML=it.map((e,i)=>card(e,i)).join('')+
    (S.picks.whyNot?'<div class="whynot"><b>Why not '+esc(S.picks.whyNot.name)+'?</b> '+esc(S.picks.whyNot.text)+'</div>':'')+
    '<button class="btn sharebtn" id="sharep2">'+ic('share')+'Copy picks to share</button>'+wxNote();
@@ -427,25 +456,8 @@ function browseList(){
     .map(p=>({p,km:p.lat!=null?hav(ORIGIN.lat,ORIGIN.lon,p.lat,p.lon):null}))
     .sort((a,b)=>(a.km==null)-(b.km==null)||a.km-b.km);
 }
-function renderBrowse(h,b){
-  if(!$('#q')){
-    h.innerHTML='<div class="bsearch" id="bs">'+ic('search')+'<input id="q" type="search" placeholder="Search places, areas, swim, free" aria-label="Search places" autocomplete="off" enterkeyhint="search"><button class="clr" id="qclr" aria-label="Clear search">'+ic('x')+'</button></div><div class="bchips" id="bchips" role="group" aria-label="Filter places"></div>';
-    const q=$('#q');q.value=S.q;$('#bs').classList.toggle('has',!!S.q);
-    q.addEventListener('input',()=>{S.q=q.value.trim();$('#bs').classList.toggle('has',!!S.q);renderBrowseList();});
-    q.addEventListener('focus',()=>{if(innerWidth<900&&S.snap==='peek')setSnap('half');});
-    q.addEventListener('keydown',e=>{if(e.key==='Enter')q.blur();});
-    $('#qclr').onclick=()=>{q.value='';S.q='';$('#bs').classList.remove('has');renderBrowseList();q.focus();};
-    renderBChips();
-  }
-  renderBrowseList();
-}
-function renderBrowseList(){
-  const b=$('#sbody');if(!b||S.view!=='browse')return;
-  const list=browseList();
-  const rows=list.map(({p,km})=>{const m=km!=null?Math.round(km*1.35/70*60):null;
-    return '<button class="row" data-r="'+p.id+'"><span class="ic" style="--c:var(--'+p.cat+')">'+ic(p.cat)+'</span><span class="t"><b>'+esc(p.name)+(isFree(p)?'<span class="fr">FREE</span>':'')+'</b><small>'+esc(CAT1[p.cat])+' &middot; '+esc(p.area||p.region||'')+(p.kind&&p.tab!=='camping'?' &middot; '+esc(p.kind):'')+'</small></span><span class="d">'+(km!=null?Math.round(km)+' km<br>~'+fmtDur(m):'no pin')+'</span></button>';}).join('');
-  b.innerHTML='<div class="hint">'+list.length+' place'+(list.length===1?'':'s')+', nearest to <span class="originb">'+esc(originName())+'</span> first. Drive times approx.</div><div class="acts" style="margin:0 0 6px"><button class="btn a" id="go2">'+ic('shuffle')+'Pick my weekend</button><button class="btn" id="loc2">'+ic('nav')+(S.loc?'Back to Camden':'Use my location')+'</button></div>'+(rows||'<div class="empty">No places match. Try clearing the search or turning on more layers.</div>');
-}
+function renderBrowse(h,b){h.innerHTML='';b.innerHTML='';setSnap('hidden');}
+function renderBrowseList(){}
 function card(e,i){
   const p=e.p,good=e.parts.filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).slice(0,3),bad=e.parts.filter(x=>x[0]<=-8).sort((a,b)=>a[0]-b[0]).slice(0,1);
   const vis=S.visited.has(p.id);
@@ -488,13 +500,12 @@ function syncActive(){
 }
 /* sheet events */
 const sheet=$('#sheet');
-function setSnap(s){S.snap=s;sheet.className=s==='hidden'?'':'s-'+s;document.body.classList.toggle('sheet-on',s!=='hidden');document.body.classList.toggle('bpeek',s==='peek'&&S.view==='browse');}
+function setSnap(s){if(S.view==='browse'&&!S.picks&&!S.detail)s='hidden';S.snap=s;sheet.className=s==='hidden'?'':'s-'+s;document.body.classList.toggle('sheet-on',s!=='hidden');document.body.classList.toggle('bpeek',s==='peek'&&S.view==='browse');}
 document.addEventListener('click',e=>{
   const t=e.target;let el;
   if(el=t.closest('[data-v]')){const id=el.dataset.v;if(S.visited.has(id)){S.visited.delete(id);toast('Removed from visited');}else{S.visited.add(id);toast('Marked visited. Re-roll will favour new places.');}saveVisited();updPinVisited(id);const y=$('#sbody').scrollTop;render();$('#sbody').scrollTop=y;return;}
   if(el=t.closest('[data-d]')){openDetail(el.dataset.d,true);return;}
   if(el=t.closest('[data-r]')){openDetail(el.dataset.r,false);return;}
-  if(el=t.closest('[data-bk]')){const k=el.dataset.bk;if(k==='free')S.free=!S.free;else S.layers[k]=!S.layers[k];layersChanged();return;}
   if(t.closest('#sharep,#sharep2')){sharePicks();return;}
   if(el=t.closest('[data-f]')){focusPick(el.dataset.f);return;}
   if(t.closest('#reroll')){recompute(true);toast('Shuffled close-scoring picks');fitPicks();$('#sbody').scrollTop=0;return;}
@@ -596,7 +607,7 @@ function sharePicks(){
   const fb=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();ok?done():toast('Could not copy. Select and copy manually.');}catch(e){toast('Could not copy on this browser.');}};
   if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fb);else fb();
 }
-setMode(S.mode,true);renderChips();initMap();startWeather();render();setSnap('peek');
+setMode(S.mode,true);renderFilter();initMap();startWeather();render();setSnap('peek');
 
 window.__app={S,recompute,setSnap,pickText,applyOrigin,get map(){return map;}};
 })();
