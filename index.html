@@ -699,10 +699,10 @@ function renderPlan(h,b){
       if(s.k==='start')return'<li class="tr"><span class="tm">'+t+'</span><div class="tb"><b>'+esc(s.text)+'</b></div></li>';
       if(s.k==='home')return'<li class="tr"><span class="tm">'+t+'</span><div class="tb"><b>Home</b></div></li>';
       if(s.k==='note')return'<li class="tr"><span class="tm">'+t+'</span><div class="tb sub">'+esc(s.text)+'</div></li>';
-      const p=s.p,lab=s.label||(s.k==='camp'?'Camp':(p?lab(p):''));
+      const p=s.p,lbl=s.label||(s.k==='camp'?'Camp':(p?lab(p):''));
       if(!p)return'<li class="tr"><span class="tm">'+t+'</span><div class="tb stp"><div class="stt"><span class="tag" style="--c:var(--food)">'+ic('food')+esc(s.label||'Meal')+'</span></div><div class="sub">'+esc(s.text)+'</div></div></li>';
       const n=idx[p.id];
-      return'<li class="tr"><span class="tm">'+t+'</span><div class="tb stp" data-id="'+p.id+'"><div class="stt" data-f="'+p.id+'"><b class="nb">'+(n||'')+'</b><div style="flex:1;min-width:0"><h3>'+esc(p.name)+'</h3><div class="meta"><span class="tag" style="--c:var(--'+p.cat+')">'+ic(ik(p))+esc(lab)+'</span>'+(s.dur?'<span>about '+durText(s.dur)+'</span>':'')+'</div></div>'+(s.k==='camp'?'':'<button class="ib rmv" data-rm="'+di+':'+si+'" aria-label="Remove '+esc(p.name)+' from the plan">'+ic('x')+'</button>')+'</div>'+
+      return'<li class="tr"><span class="tm">'+t+'</span><div class="tb stp" data-id="'+p.id+'"><div class="stt" data-f="'+p.id+'"><b class="nb">'+(n||'')+'</b><div style="flex:1;min-width:0"><h3>'+esc(p.name)+'</h3><div class="meta"><span class="tag" style="--c:var(--'+p.cat+')">'+ic(ik(p))+esc(lbl)+'</span>'+(s.dur?'<span>about '+durText(s.dur)+'</span>':'')+'</div></div>'+(s.k==='camp'?'':'<button class="ib rmv" data-rm="'+di+':'+si+'" aria-label="Remove '+esc(p.name)+' from the plan">'+ic('x')+'</button>')+'</div>'+
         '<div class="sub">'+esc(shortSum(s.text))+'</div><div class="acts"><button class="btn p" data-d="'+p.id+'">Details</button><a class="btn" target="_blank" rel="noopener" href="'+dirUrl(p)+'">'+ic('nav')+'Directions</a></div></div></li>';
     }).join('');
     return'<section class="pday"><h3 class="dh">'+(d.dow===6?'Saturday':'Sunday')+' &middot; '+esc(d.title)+'</h3>'+(d.day?'<div class="wx">'+dayLine(d.day)+'</div>':'')+'<ol class="tl">'+rows+'</ol></section>';
@@ -906,7 +906,7 @@ function sharePicks(){
   const fb=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();ok?done():toast('Could not copy. Select and copy manually.');}catch(e){toast('Could not copy on this browser.');}};
   if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fb);else fb();
 }
-const APP_VERSION='2026-12-18 w';
+const APP_VERSION='2026-12-18 x';
 $('#refbtn').addEventListener('click',async()=>{
   toast('Getting the latest version (you have '+APP_VERSION+')…');
   $('#refbtn').classList.add('spin');
