@@ -431,7 +431,7 @@ function buildDayTrip(ctx,dow,exclude,rng){
   const dc=foodNear(ctx,O,30,used);
   if(dc&&clock<=1110&&(hero.tab!=='food')){dinner=pickFood(dc,rng);
     if(dinner){const dd2=pdist(O,dinner);const st=Math.max(clock+10,1080);stops.push({k:'meal',label:'Dinner near home',p:dinner,time:st,dur:90,text:dinner.sum+(roadMin(dd2)>=5?' ('+roadKm(dd2)+' km from '+(ctx.originName||'Camden')+')':'')});places.push(dinner);used.add(dinner.id);}}
-  const route={origin:O,dest:O,via:places.filter(p=>p!==dinner)};
+  const route={origin:O,dest:O,via:places.filter(p=>p!==dinner),extra:dinner};
   return{dow,type:'day',hero,title:hero.name.replace(/ \(.*/,''),day:dayWeather(ctx.wx,hero,dow),stops,places,route,ids:places.map(p=>p.id),score:heroE.score};
 }
 /* overnight trip: camp + Saturday + Sunday */
@@ -593,7 +593,7 @@ async function drawRoute(){
   if(!(S.picks&&S.picks.plan))return;
   let failed=false;
   await Promise.all(S.picks.plan.days.map(async(d,i)=>{
-    const r=d.route,pts=[r.origin].concat(r.via,[r.dest]).filter(x=>x&&x.lat!=null);
+    const r=d.route,pts=[r.origin].concat(r.via,[r.dest],r.extra?[r.extra]:[]).filter(x=>x&&x.lat!=null);
     if(pts.length<2)return;
     try{const rt=await roadLine(pts);if(tok!==routeTok)return;fc.features.push({type:'Feature',properties:{d:i},geometry:rt.geometry});}catch(e){failed=true;}
   }));
@@ -818,7 +818,7 @@ function sharePicks(){
   const fb=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();ok?done():toast('Could not copy. Select and copy manually.');}catch(e){toast('Could not copy on this browser.');}};
   if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fb);else fb();
 }
-const APP_VERSION='2026-12-18 d';
+const APP_VERSION='2026-12-18 e';
 $('#refbtn').addEventListener('click',async()=>{
   toast('Getting the latest version (you have '+APP_VERSION+')…');
   $('#refbtn').classList.add('spin');
