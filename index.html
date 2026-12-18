@@ -481,11 +481,9 @@ function buildOvernight(ctx,rngA,rngB){
 function buildWeekend(ctx,seeds){
   const r0=mulberry32(seeds[0]),r1=mulberry32(seeds[1]);
   if(ctx.mode==='night'){const d=buildOvernight(ctx,r0,r1);return d?{days:d,mode:'night'}:{days:[],mode:'night'};}
-  const ex=new Set();
-  const sat=buildDayTrip(ctx,6,ex,r0);
-  if(sat)sat.ids.forEach(id=>ex.add(id));
-  const sun=buildDayTrip(ctx,0,ex,r1);
-  return{days:[sat,sun].filter(Boolean),mode:'day'};
+  const sat=buildDayTrip(ctx,6,new Set(),r0),sun=buildDayTrip(ctx,0,new Set(),r1);
+  const best=!sat?sun:!sun?sat:(sun.score>sat.score+1?sun:sat);
+  return{days:best?[best]:[],mode:'day'};
 }
 /*PLAN_END*/
 
@@ -574,19 +572,34 @@ $('#go').onclick=async()=>{
   $('#go').disabled=true;if(S.wxP)await S.wxP;$('#go').disabled=false;
   recompute(false);setSnap('half');fitPicks();$('#sbody').scrollTop=0;
 };
-function drawRoute(){
-  if(!map)return;
+let routeTok=0;
+async function roadLine(pts){
+  const u='https://router.project-osrm.org/route/v1/driving/'+pts.map(x=>x.lon.toFixed(5)+','+x.lat.toFixed(5)).join(';')+'?overview=full&geometries=geojson';
+  const ctl=typeof AbortController!=='undefined'?new AbortController():null;const to=setTimeout(()=>ctl&&ctl.abort(),12000);
+  try{const r=await fetch(u,ctl?{signal:ctl.signal}:{});if(!r.ok)throw 0;const j=await r.json();if(!j.routes||!j.routes[0])throw 0;return j.routes[0];}
+  finally{clearTimeout(to);}
+}
+async function drawRoute(){
+  if(!map)return;const tok=++routeTok;
   const fc={type:'FeatureCollection',features:[]};
-  if(S.picks&&S.picks.plan)S.picks.plan.days.forEach((d,i)=>{
-    const r=d.route,pts=[r.origin].concat(r.via,[r.dest]).filter(x=>x&&x.lat!=null);
-    if(pts.length>1)fc.features.push({type:'Feature',properties:{d:i},geometry:{type:'LineString',coordinates:pts.map(x=>[x.lon,x.lat])}});
-  });
-  const go=()=>{try{
+  const setd=()=>{try{
     if(map.getSource('route'))map.getSource('route').setData(fc);
     else{map.addSource('route',{type:'geojson',data:fc});
-      map.addLayer({id:'route',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':3.5,'line-opacity':.85,'line-dasharray':[2,1.6],'line-color':['match',['get','d'],0,'#E5484D','#0B5FD6']}});}
+      map.addLayer({id:'route-case',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':8,'line-color':'#fff','line-opacity':.9}});
+      map.addLayer({id:'route',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':4.5,'line-color':['match',['get','d'],0,'#E5484D','#0B5FD6']}});}
   }catch(e){}};
-  if(map.isStyleLoaded())go();else map.once('load',go);
+  const apply=()=>{if(map.isStyleLoaded())setd();else map.once('load',setd);};
+  apply();
+  if(!(S.picks&&S.picks.plan))return;
+  let failed=false;
+  await Promise.all(S.picks.plan.days.map(async(d,i)=>{
+    const r=d.route,pts=[r.origin].concat(r.via,[r.dest]).filter(x=>x&&x.lat!=null);
+    if(pts.length<2)return;
+    try{const rt=await roadLine(pts);if(tok!==routeTok)return;fc.features.push({type:'Feature',properties:{d:i},geometry:rt.geometry});}catch(e){failed=true;}
+  }));
+  if(tok!==routeTok)return;
+  apply();
+  if(failed)toast('Could not load the road route, so no line is shown.');
 }
 function durText(m){if(m<=0)return'';const h=Math.floor(m/60),mm=m%60;return(h?h+'h':'')+(h&&mm?' ':'')+(mm?mm+'m':'');}
 function shortSum(t){t=String(t||'');return t.length>150?t.slice(0,147).replace(/\s+\S*$/,'')+'...':t;}
@@ -594,7 +607,7 @@ function renderPlan(h,b){
   const pl=S.picks.plan,idx={};S.picks.items.forEach((e,i)=>idx[e.p.id]=i+1);
   const night=pl.mode==='night';
   h.innerHTML='<div class="hrow"><h2>Your weekend</h2><button class="btn a" id="reroll" aria-label="Plan a different weekend">'+ic('shuffle')+'Re-plan</button>'+(pl.days.length?'<button class="ib" id="sharep" aria-label="Copy plan to share">'+ic('share')+'</button>':'')+'<button class="ib" id="closep" aria-label="Back to browse">'+ic('x')+'</button></div>'+
-   '<div class="sub">'+(night?'Overnight camp, Saturday night':'Two day trips')+', from and back to '+esc(originName()==='your location'?'your location':'Camden')+(S.free?' &middot; free only':'')+'</div>'+
+   '<div class="sub">'+(night?'Overnight camp, Saturday night':'One day trip, '+(pl.days.length&&pl.days[0].dow===0?'Sunday':'Saturday')+' looks best')+', from and back to '+esc(originName()==='your location'?'your location':'Camden')+(S.free?' &middot; free only':'')+'</div>'+
    (pl.days.length?'<div class="minis">'+S.picks.items.map((e,i)=>'<button data-f="'+e.p.id+'"><b>'+(i+1)+'</b>'+esc(e.p.name.replace(/ \(.*/,'').slice(0,22))+'</button>').join('')+'</div>':'');
   if(!pl.days.length){b.innerHTML='<div class="empty">'+(night?'No campsite fits. Turn Camping back on in the filter, or try Day trip.':'Nothing fits for a day trip. Check the filter and Free only. Campsites only appear in Overnight mode.')+'</div>'+wxNote();syncActive();return;}
   b.innerHTML=pl.days.map((d,di)=>{
@@ -612,7 +625,7 @@ function renderPlan(h,b){
     }).join('');
     return'<section class="pday"><h3 class="dh">'+(d.dow===6?'Saturday':'Sunday')+' &middot; '+esc(d.title)+'</h3>'+(d.day?'<div class="wx">'+dayLine(d.day)+'</div>':'')+'<ol class="tl">'+rows+'</ol></section>';
   }).join('')+'<button class="btn sharebtn" id="sharep2">'+ic('share')+'Copy plan to share</button>'+
-   '<div class="note">Times are a guide. Drive times are approximate straight-line x1.35 at 70 km/h, and activity lengths are estimates unless your list gave a time. Opening hours and bookings are not checked, so check before you go. Lunch uses places from your list only.</div>'+wxNote();
+   '<div class="note">Times are a guide. The map line follows roads (OpenStreetMap routing) but drive times are approximate (straight-line x1.35 at 70 km/h), and activity lengths are estimates unless your list gave a time. Opening hours and bookings are not checked, so check before you go. Lunch uses places from your list only.</div>'+wxNote();
   syncActive();
 }
 function fitPicks(){
@@ -805,7 +818,7 @@ function sharePicks(){
   const fb=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();ok?done():toast('Could not copy. Select and copy manually.');}catch(e){toast('Could not copy on this browser.');}};
   if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fb);else fb();
 }
-const APP_VERSION='2026-12-18 c';
+const APP_VERSION='2026-12-18 d';
 $('#refbtn').addEventListener('click',async()=>{
   toast('Getting the latest version (you have '+APP_VERSION+')…');
   $('#refbtn').classList.add('spin');
