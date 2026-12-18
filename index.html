@@ -422,8 +422,8 @@ function buildDayTrip(ctx,dow,exclude,rng){
   let small=null,dinner=null;
   if(!isFood){
     small=null;for(const r of [15,25,40,60]){small=smallStop(ctx,hero,O,used,wxd,o,rng,r,60);if(small)break;}if(small){used.add(small.id);places.push(small);}
-    const base=small||hero,c=foodNear(ctx,base,45,used);
-    if(c){c.forEach(x=>{x.det=x.d+pdist(x.p,O)-pdist(base,O);});c.sort((a,b)=>a.det-b.det);dinner=c[Math.floor(rng()*Math.min(3,c.length))].p;places.push(dinner);}
+    const base=small||hero,c=foodNear(ctx,base,40,used);
+    if(c){const rf=ctx.recentFood||[];c.forEach(x=>{x.det=x.d+(rf.indexOf(x.p.id)>=0?40:0)+rng()*14;});c.sort((a,b)=>a.det-b.det);dinner=c[0].p;places.push(dinner);}
   }
   /* timing, working backwards so the day is not rushed or empty */
   const seq=[O].concat(places);let drive=0;for(let i=1;i<seq.length;i++)drive+=roadMin(pdist(seq[i-1],seq[i]));
@@ -465,7 +465,8 @@ function buildOvernight(ctx,rngA,rngB){
   const B=smalls.find(isQuick)||null;
   if(B)used.add(B.id);
   const fc=foodNear(ctx,camp,30,used);
-  const dinner=fc?fc[Math.floor(rngA()*Math.min(2,fc.length))].p:null;
+  if(fc){const rf=ctx.recentFood||[];fc.forEach(x=>{x.det=x.d+(rf.indexOf(x.p.id)>=0?40:0)+rngA()*12;});fc.sort((a,b)=>a.det-b.det);}
+  const dinner=fc?fc[0].p:null;
   if(dinner)used.add(dinner.id);
   const sat=[],satPlaces=[];let pos=O;
   const chain=[A,B].filter(Boolean);
@@ -594,11 +595,14 @@ function dayLine(d){return '<b>'+esc(d.name)+'</b> '+esc(codeLabel(d.code))+', '
 function opts(){return{mode:S.mode,layers:S.layers,visited:S.visited,free:S.free};}
 const RKEY='adventureRecent_v1';
 let RECENT=[];try{const a=JSON.parse(localStorage.getItem(RKEY)||'[]');if(Array.isArray(a))RECENT=a.slice(-14);}catch(e){}
-function planCtx(){return{recent:RECENT,lastCat:RECENT.length&&byId[RECENT[RECENT.length-1]]?byId[RECENT[RECENT.length-1]].cat:null,pins:PINS.filter(p=>p.tab!=='freecamp'),byId:byId,wx:S.wx,layers:S.layers,free:S.free,visited:S.visited,origin:ORIGIN,originName:originName()==='your location'?'your location':'Camden',mode:S.mode};}
+const RFKEY='adventureRecentFood_v1';
+let RECENTF=[];try{const a=JSON.parse(localStorage.getItem(RFKEY)||'[]');if(Array.isArray(a))RECENTF=a.slice(-10);}catch(e){}
+function planCtx(){return{recentFood:RECENTF,recent:RECENT,lastCat:RECENT.length&&byId[RECENT[RECENT.length-1]]?byId[RECENT[RECENT.length-1]].cat:null,pins:PINS.filter(p=>p.tab!=='freecamp'),byId:byId,wx:S.wx,layers:S.layers,free:S.free,visited:S.visited,origin:ORIGIN,originName:originName()==='your location'?'your location':'Camden',mode:S.mode};}
 function recompute(reroll){
   const seeds=[Math.floor(Math.random()*1e9),Math.floor(Math.random()*1e9)];
   const plan=buildWeekend(planCtx(),seeds);
   plan.seeds=seeds;
+  try{const dn=[];plan.days.forEach(d=>d.places.forEach(p=>{if(p.tab==='food')dn.push(p.id);}));if(dn.length){RECENTF=RECENTF.concat(dn).slice(-10);localStorage.setItem(RFKEY,JSON.stringify(RECENTF));}}catch(e){}
   if(plan.days&&plan.days[0]&&plan.days[0].hero){RECENT.push(plan.days[0].hero.id);RECENT=RECENT.slice(-14);try{localStorage.setItem(RKEY,JSON.stringify(RECENT));}catch(e){}}
   const seen=new Set(),items=[];
   plan.days.forEach(d=>d.places.forEach(p=>{if(!seen.has(p.id)){seen.add(p.id);items.push({p:p});}}));
@@ -912,7 +916,7 @@ function sharePicks(){
   const fb=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();ok?done():toast('Could not copy. Select and copy manually.');}catch(e){toast('Could not copy on this browser.');}};
   if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fb);else fb();
 }
-const APP_VERSION='2026-12-18 y';
+const APP_VERSION='2026-12-18 z';
 $('#refbtn').addEventListener('click',async()=>{
   toast('Getting the latest version (you have '+APP_VERSION+')…');
   $('#refbtn').classList.add('spin');
