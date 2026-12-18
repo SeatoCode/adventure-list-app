@@ -117,6 +117,12 @@ ul.why li.bad::before{content:"!";background:color-mix(in srgb,var(--accent) 18%
 .btn svg{width:17px;height:17px}
 .whynot{border:1.5px dashed var(--line);border-radius:16px;padding:12px 14px;margin:12px 0;font-size:14px;color:var(--muted)}
 .whynot b{color:var(--ink);font-family:var(--head)}
+.pday{margin:14px 0 6px}.dh{margin:0 0 6px;font:800 16px var(--head)}
+.tl{list-style:none;margin:6px 0 0;padding:0}.tr{display:flex;gap:10px;padding:0 0 10px}.tm{flex:0 0 58px;font:700 12.5px var(--head);color:var(--muted);padding-top:2px;text-align:right}
+.tb{flex:1;min-width:0;font-size:14px;border-left:2px solid var(--line);padding-left:12px}.tr.drv .tb{color:var(--muted);font-size:12.5px;font-style:italic}
+.stp{border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;background:var(--surface)}.stp.act,.stp[data-id].act{border-color:var(--accent)}
+.stt{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.stt h3{margin:0;font:800 15.5px/1.25 var(--head)}.nb{flex:0 0 26px;height:26px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:12.5px}
+.stp .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.stp .sub{margin-top:6px}
 .note{font-size:12px;color:var(--muted);margin:10px 0}
 .note.off{display:inline-block;background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--ink);padding:3px 10px;border-radius:999px;font-weight:600}
 .empty{padding:18px;text-align:center;color:var(--muted)}
@@ -345,6 +351,144 @@ function parseWeather(json,list){
     byId[list[i].id]={days:we.slice(0,2)};});
   return{source:'live',byId};
 }
+/*PLAN_START*/
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function pdist(a,b){return hav(a.lat,a.lon,b.lat,b.lon);}
+function roadMin(km){return Math.max(0,Math.round(km*1.35/70*60));}
+function roadKm(km){return Math.round(km*1.35);}
+function fmtT(m){m=Math.round(m/5)*5;const h=Math.floor(m/60)%24,mm=m%60,ap=h>=12?'pm':'am',h12=h%12||12;return h12+(mm?':'+String(mm).padStart(2,'0'):'')+ap;}
+function actMinutes(p){
+  const t=(p.facts&&(p.facts.Time||p.facts.Duration))||'';
+  let m=t.match(/(\d+(?:\.\d+)?)\s*(?:to|-)\s*(\d+(?:\.\d+)?)\s*hour/i);
+  if(m)return Math.min(270,Math.round((+m[1]+ +m[2])/2*60));
+  m=t.match(/(\d+(?:\.\d+)?)\s*hour/i);if(m)return Math.min(270,Math.round(+m[1]*60));
+  if(p.cat==='hikes')return p.kind==='Landmark'?60:150;
+  if(p.cat==='swim')return 105;
+  if(p.cat==='beaches')return 150;
+  return 90;
+}
+function wxForDay(wx,dow){
+  if(!wx||!wx.byId)return null;
+  const byId={};Object.keys(wx.byId).forEach(id=>{byId[id]={days:(wx.byId[id].days||[]).filter(d=>d.dow===dow)};});
+  return{byId,source:wx.source};
+}
+function pickWeighted(list,rng,spread){
+  if(!list.length)return null;
+  const top=list.slice(0,5),best=top[0].score;
+  const w=top.map(e=>Math.exp((e.score-best)/(spread||9)));
+  let r=rng()*w.reduce((a,b)=>a+b,0);
+  for(let i=0;i<top.length;i++){r-=w[i];if(r<=0)return top[i];}
+  return top[0];
+}
+function whatText(p){const d=(p.do||[]).filter(Boolean).slice(0,2);return d.length?d.join(' \u00b7 '):p.sum;}
+function dayWeather(wx,p,dow){const ds=(wx&&wx.byId&&wx.byId[p.id]&&wx.byId[p.id].days)||[];return ds.find(d=>d.dow===dow)||null;}
+/* ctx: {pins,wx,layers,free,visited,origin} */
+function allowedPin(ctx,p){return p.lat!=null&&p.lon!=null&&(!ctx.layers||ctx.layers[p.cat||p.tab]!==false)&&(!ctx.free||isFree(p));}
+function foodNear(ctx,pt,km,skip){
+  if(ctx.layers&&ctx.layers.food===false)return null;
+  const c=ctx.pins.filter(p=>p.tab==='food'&&p.lat!=null&&!(skip&&skip.has(p.id))&&pdist(pt,p)<=km).map(p=>({p,d:pdist(pt,p)})).sort((a,b)=>a.d-b.d);
+  return c.length?c:null;
+}
+function pickFood(cands,rng){if(!cands)return null;const t=cands.slice(0,3);return t[Math.floor(rng()*t.length)].p;}
+/* build one day trip from the origin */
+function buildDayTrip(ctx,dow,exclude,rng){
+  const O=ctx.origin,wxd=wxForDay(ctx.wx,dow);
+  const o={mode:'day',layers:ctx.layers,visited:ctx.visited,free:ctx.free};
+  let pool=ctx.pins.filter(p=>allowedPin(ctx,p)&&p.tab!=='camping'&&!exclude.has(p.id));
+  const actPool=pool.filter(p=>p.tab!=='food');
+  if(actPool.length)pool=actPool;
+  const ranked=pool.map(p=>evaluate(p,wxd,o)).filter(e=>!e.excluded).sort((a,b)=>b.score-a.score||a.mins-b.mins);
+  if(!ranked.length)return null;
+  const heroE=pickWeighted(ranked,rng),hero=heroE.p,used=new Set([hero.id].concat([...exclude]));
+  const stops=[],places=[hero];let clock=450,pos=O;
+  stops.push({k:'start',time:clock,text:'Leave '+(ctx.originName||'Camden')});
+  const d1=pdist(pos,hero);stops.push({k:'drive',time:clock,mins:roadMin(d1),km:roadKm(d1),to:hero.name});clock+=roadMin(d1);pos=hero;
+  const dur=hero.tab==='food'?75:actMinutes(hero);
+  stops.push({k:hero.tab==='food'?'meal':'act',label:hero.tab==='food'?'Meal':null,p:hero,time:clock,dur,text:whatText(hero)});clock+=dur;
+  let lunch=null;
+  if(hero.tab!=='food'){
+    const lc=foodNear(ctx,hero,35,used);lunch=pickFood(lc,rng);
+    if(lunch){used.add(lunch.id);places.push(lunch);const dl=pdist(pos,lunch);if(roadMin(dl)>=5){stops.push({k:'drive',time:clock,mins:roadMin(dl),km:roadKm(dl),to:lunch.name});clock+=roadMin(dl);}
+      clock=Math.max(clock,720);stops.push({k:'meal',label:'Lunch',p:lunch,time:clock,dur:70,text:lunch.sum});clock+=70;pos=lunch;}
+    else{clock=Math.max(clock,720);stops.push({k:'meal',label:'Lunch',p:null,time:clock,dur:45,text:'Packed lunch or a local cafe. Nothing from your list within 35 km of '+hero.name+'.'});clock+=45;}
+    /* afternoon stop */
+    const warm=wxd&&dayWeather(wxd,hero,dow)&&dayWeather(wxd,hero,dow).tmax>=26;
+    const near=ctx.pins.filter(p=>allowedPin(ctx,p)&&p.tab!=='food'&&p.tab!=='camping'&&!used.has(p.id)&&!exclude.has(p.id)&&pdist(pos,p)<=45)
+      .map(p=>{const e=evaluate(p,wxd,o);return{p,e,d:pdist(pos,p),sc:(e.excluded?-99:e.score)-pdist(pos,p)*0.6+(warm&&(p.cat==='beaches'||p.cat==='swim')?8:0)};}).filter(x=>x.sc>-50).sort((a,b)=>b.sc-a.sc);
+    const cand=near[0];
+    if(cand){
+      const dd=roadMin(cand.d),dur2=Math.min(actMinutes(cand.p),150);
+      const homeLeg=roadMin(pdist(cand.p,O));
+      if(clock+dd+dur2+homeLeg<=1050){
+        if(dd>=5)stops.push({k:'drive',time:clock,mins:dd,km:roadKm(cand.d),to:cand.p.name});clock+=dd;
+        stops.push({k:'act',p:cand.p,time:clock,dur:dur2,text:whatText(cand.p)});clock+=dur2;used.add(cand.p.id);places.push(cand.p);pos=cand.p;
+      }
+    }
+  }
+  const dh=pdist(pos,O);stops.push({k:'drive',time:clock,mins:roadMin(dh),km:roadKm(dh),to:ctx.originName||'Camden',home:true});clock+=roadMin(dh);
+  stops.push({k:'home',time:clock,text:'Home'});
+  let dinner=null;
+  const dc=foodNear(ctx,O,30,used);
+  if(dc&&clock<=1110&&(hero.tab!=='food')){dinner=pickFood(dc,rng);
+    if(dinner){const dd2=pdist(O,dinner);const st=Math.max(clock+10,1080);stops.push({k:'meal',label:'Dinner near home',p:dinner,time:st,dur:90,text:dinner.sum+(roadMin(dd2)>=5?' ('+roadKm(dd2)+' km from '+(ctx.originName||'Camden')+')':'')});places.push(dinner);used.add(dinner.id);}}
+  const route={origin:O,dest:O,via:places.filter(p=>p!==dinner)};
+  return{dow,type:'day',hero,title:hero.name.replace(/ \(.*/,''),day:dayWeather(ctx.wx,hero,dow),stops,places,route,ids:places.map(p=>p.id),score:heroE.score};
+}
+/* overnight trip: camp + Saturday + Sunday */
+function buildOvernight(ctx,rngA,rngB){
+  const O=ctx.origin,o={mode:'night',layers:ctx.layers,visited:ctx.visited,free:ctx.free};
+  const camps=ctx.pins.filter(p=>allowedPin(ctx,p)&&p.tab==='camping');
+  const ranked=camps.map(p=>evaluate(p,ctx.wx,o)).filter(e=>!e.excluded).sort((a,b)=>b.score-a.score||a.mins-b.mins);
+  if(!ranked.length)return null;
+  const camp=pickWeighted(ranked,rngA).p;
+  const nb=[];[].concat((camp.near&&camp.near.hikes)||[],(camp.near&&camp.near.beaches)||[]).forEach(id=>{const q=ctx.byId[id];if(q&&q.lat!=null&&allowedPin(ctx,q))nb.push(q);});
+  const extra=ctx.pins.filter(p=>allowedPin(ctx,p)&&p.tab!=='food'&&p.tab!=='camping'&&nb.indexOf(p)<0&&pdist(camp,p)<=35).sort((a,b)=>pdist(camp,a)-pdist(camp,b));
+  const acts=nb.concat(extra).filter(p=>p!==camp);
+  const used=new Set([camp.id]);
+  /* Saturday */
+  const sat=[],satPlaces=[];let clock=450,pos=O;
+  sat.push({k:'start',time:clock,text:'Leave '+(ctx.originName||'Camden')});
+  const A=acts.length?acts[Math.floor(rngA()*Math.min(acts.length,3))]:null;
+  if(A){used.add(A.id);const d=pdist(pos,A);sat.push({k:'drive',time:clock,mins:roadMin(d),km:roadKm(d),to:A.name});clock+=roadMin(d);
+    const dur=Math.min(actMinutes(A),180);sat.push({k:'act',p:A,time:clock,dur,text:whatText(A)});clock+=dur;pos=A;satPlaces.push(A);}
+  const lc=foodNear(ctx,pos===O?camp:pos,35,used),lunch=pickFood(lc,rngA);
+  if(lunch){used.add(lunch.id);const d=pdist(pos,lunch);if(roadMin(d)>=5){sat.push({k:'drive',time:clock,mins:roadMin(d),km:roadKm(d),to:lunch.name});clock+=roadMin(d);}
+    clock=Math.max(clock,720);sat.push({k:'meal',label:'Lunch',p:lunch,time:clock,dur:70,text:lunch.sum});clock+=70;pos=lunch;satPlaces.push(lunch);}
+  else{clock=Math.max(clock,720);sat.push({k:'meal',label:'Lunch',p:null,time:clock,dur:45,text:'Packed lunch or a local cafe. Nothing from your list within 35 km.'});clock+=45;}
+  const dc=pdist(pos,camp);sat.push({k:'drive',time:clock,mins:roadMin(dc),km:roadKm(dc),to:camp.name});clock+=roadMin(dc);
+  sat.push({k:'camp',p:camp,time:Math.max(clock,810),dur:0,text:'Set up camp. '+(camp.cost==='free'?'Free campsite':camp.cost==='paid'?'Paid camping: book ahead':'Check fees and booking before you go')+'.'});
+  satPlaces.push(camp);
+  const campEnd=Math.max(clock,810);
+  sat.push({k:'note',time:Math.max(campEnd+60,1020),text:'Camp dinner and a fire if it is allowed (check for fire bans). Bring all food and water.'});
+  /* Sunday */
+  const sun=[],sunPlaces=[];clock=480;pos=camp;
+  sun.push({k:'start',time:clock-60,text:'Breakfast and pack up at camp'});
+  const rest=acts.filter(p=>!used.has(p.id));
+  const B=rest.length?rest[Math.floor(rngB()*Math.min(rest.length,3))]:null;
+  if(B){used.add(B.id);const d=pdist(pos,B);const dm=roadMin(d);if(dm>=5)sun.push({k:'drive',time:clock,mins:dm,km:roadKm(d),to:B.name});clock+=dm;
+    const dur=Math.min(actMinutes(B),150);sun.push({k:'act',p:B,time:clock,dur,text:whatText(B)});clock+=dur;pos=B;sunPlaces.push(B);}
+  const lc2=foodNear(ctx,pos,35,used),lunch2=pickFood(lc2,rngB);
+  if(lunch2){used.add(lunch2.id);const d=pdist(pos,lunch2);if(roadMin(d)>=5){sun.push({k:'drive',time:clock,mins:roadMin(d),km:roadKm(d),to:lunch2.name});clock+=roadMin(d);}
+    clock=Math.max(clock,720);sun.push({k:'meal',label:'Lunch',p:lunch2,time:clock,dur:70,text:lunch2.sum});clock+=70;pos=lunch2;sunPlaces.push(lunch2);}
+  else{clock=Math.max(clock,690);sun.push({k:'meal',label:'Lunch',p:null,time:clock,dur:45,text:'Packed lunch or a local cafe. Nothing from your list within 35 km.'});clock+=45;}
+  const dh=pdist(pos,O);sun.push({k:'drive',time:clock,mins:roadMin(dh),km:roadKm(dh),to:ctx.originName||'Camden',home:true});clock+=roadMin(dh);
+  sun.push({k:'home',time:clock,text:'Home'});
+  const dSat=dayWeather(ctx.wx,camp,6),dSun=dayWeather(ctx.wx,camp,0);
+  return[
+   {dow:6,type:'night',hero:camp,title:camp.name.replace(/ \(.*/,''),day:dSat,stops:sat,places:satPlaces,route:{origin:O,dest:camp,via:satPlaces.filter(p=>p!==camp)},ids:satPlaces.map(p=>p.id)},
+   {dow:0,type:'night',hero:camp,title:'Camp to home',day:dSun,stops:sun,places:sunPlaces,route:{origin:camp,dest:O,via:sunPlaces},ids:sunPlaces.map(p=>p.id)}];
+}
+function buildWeekend(ctx,seeds){
+  const r0=mulberry32(seeds[0]),r1=mulberry32(seeds[1]);
+  if(ctx.mode==='night'){const d=buildOvernight(ctx,r0,r1);return d?{days:d,mode:'night'}:{days:[],mode:'night'};}
+  const ex=new Set();
+  const sat=buildDayTrip(ctx,6,ex,r0);
+  if(sat)sat.ids.forEach(id=>ex.add(id));
+  const sun=buildDayTrip(ctx,0,ex,r1);
+  return{days:[sat,sun].filter(Boolean),mode:'day'};
+}
+/*PLAN_END*/
+
 /*ENGINE_END*/
 </script>
 <script>
@@ -415,19 +559,62 @@ function wxNote(){if(!S.wx)return'';return S.wx.source==='live'?'<div class="not
 function dayLine(d){return '<b>'+esc(d.name)+'</b> '+esc(codeLabel(d.code))+', '+Math.round(d.tmax)+'\u00b0C, '+Math.round(d.pp)+'% rain, wind '+Math.round(d.wind)+' km/h, UV '+Math.round(d.uv);}
 /* picks */
 function opts(){return{mode:S.mode,layers:S.layers,visited:S.visited,free:S.free};}
+function planCtx(){return{pins:PINS,byId:byId,wx:S.wx,layers:S.layers,free:S.free,visited:S.visited,origin:ORIGIN,originName:originName()==='your location'?'your location':'Camden',mode:S.mode};}
 function recompute(reroll){
-  const r=rankAll(PINS,S.wx,opts());
-  const prev=S.picks?S.picks.items.map(e=>e.p.id).sort().join():'';
-  let items=[];
-  for(let i=0;i<12;i++){items=pickSet(r.ranked,Math.random,reroll?10:0);if(!reroll||items.map(e=>e.p.id).sort().join()!==prev||r.ranked.length<=3)break;}
-  S.picks={items,whyNot:whyNot(items,r.ranked,r.excluded),count:r.ranked.length};
+  const seeds=[Math.floor(Math.random()*1e9),Math.floor(Math.random()*1e9)];
+  const plan=buildWeekend(planCtx(),seeds);
+  plan.seeds=seeds;
+  const seen=new Set(),items=[];
+  plan.days.forEach(d=>d.places.forEach(p=>{if(!seen.has(p.id)){seen.add(p.id);items.push({p:p});}}));
+  S.picks={plan:plan,items:items,count:PINS.filter(p=>p.lat!=null).length};
   S.view='picks';S.active=null;S.detail=null;
-  refreshMarkers();render();
+  refreshMarkers();render();drawRoute();
 }
 $('#go').onclick=async()=>{
   $('#go').disabled=true;if(S.wxP)await S.wxP;$('#go').disabled=false;
   recompute(false);setSnap('half');fitPicks();$('#sbody').scrollTop=0;
 };
+function drawRoute(){
+  if(!map)return;
+  const fc={type:'FeatureCollection',features:[]};
+  if(S.picks&&S.picks.plan)S.picks.plan.days.forEach((d,i)=>{
+    const r=d.route,pts=[r.origin].concat(r.via,[r.dest]).filter(x=>x&&x.lat!=null);
+    if(pts.length>1)fc.features.push({type:'Feature',properties:{d:i},geometry:{type:'LineString',coordinates:pts.map(x=>[x.lon,x.lat])}});
+  });
+  const go=()=>{try{
+    if(map.getSource('route'))map.getSource('route').setData(fc);
+    else{map.addSource('route',{type:'geojson',data:fc});
+      map.addLayer({id:'route',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':3.5,'line-opacity':.85,'line-dasharray':[2,1.6],'line-color':['match',['get','d'],0,'#E5484D','#0B5FD6']}});}
+  }catch(e){}};
+  if(map.isStyleLoaded())go();else map.once('load',go);
+}
+function durText(m){if(m<=0)return'';const h=Math.floor(m/60),mm=m%60;return(h?h+'h':'')+(h&&mm?' ':'')+(mm?mm+'m':'');}
+function shortSum(t){t=String(t||'');return t.length>150?t.slice(0,147).replace(/\s+\S*$/,'')+'...':t;}
+function renderPlan(h,b){
+  const pl=S.picks.plan,idx={};S.picks.items.forEach((e,i)=>idx[e.p.id]=i+1);
+  const night=pl.mode==='night';
+  h.innerHTML='<div class="hrow"><h2>Your weekend</h2><button class="btn a" id="reroll" aria-label="Plan a different weekend">'+ic('shuffle')+'Re-plan</button>'+(pl.days.length?'<button class="ib" id="sharep" aria-label="Copy plan to share">'+ic('share')+'</button>':'')+'<button class="ib" id="closep" aria-label="Back to browse">'+ic('x')+'</button></div>'+
+   '<div class="sub">'+(night?'Overnight camp, Saturday night':'Two day trips')+', from and back to '+esc(originName()==='your location'?'your location':'Camden')+(S.free?' &middot; free only':'')+'</div>'+
+   (pl.days.length?'<div class="minis">'+S.picks.items.map((e,i)=>'<button data-f="'+e.p.id+'"><b>'+(i+1)+'</b>'+esc(e.p.name.replace(/ \(.*/,'').slice(0,22))+'</button>').join('')+'</div>':'');
+  if(!pl.days.length){b.innerHTML='<div class="empty">'+(night?'No campsite fits. Turn Camping back on in the filter, or try Day trip.':'Nothing fits for a day trip. Check the filter and Free only. Campsites only appear in Overnight mode.')+'</div>'+wxNote();syncActive();return;}
+  b.innerHTML=pl.days.map((d,di)=>{
+    const rows=d.stops.map(s=>{
+      const t=fmtT(s.time);
+      if(s.k==='drive'){if(s.mins<5)return'';return'<li class="tr drv"><span class="tm"></span><div class="tb">Drive to '+esc(s.to.replace(/ \(.*/,''))+' &middot; about '+fmtDur(s.mins)+' &middot; '+s.km+' km</div></li>';}
+      if(s.k==='start')return'<li class="tr"><span class="tm">'+t+'</span><div class="tb"><b>'+esc(s.text)+'</b></div></li>';
+      if(s.k==='home')return'<li class="tr"><span class="tm">'+t+'</span><div class="tb"><b>Home</b></div></li>';
+      if(s.k==='note')return'<li class="tr"><span class="tm">'+t+'</span><div class="tb sub">'+esc(s.text)+'</div></li>';
+      const p=s.p,lab=s.label||(s.k==='camp'?'Camp':(p?CAT1[p.cat]:''));
+      if(!p)return'<li class="tr"><span class="tm">'+t+'</span><div class="tb stp"><div class="stt"><span class="tag" style="--c:var(--food)">'+ic('food')+esc(s.label||'Meal')+'</span></div><div class="sub">'+esc(s.text)+'</div></div></li>';
+      const n=idx[p.id];
+      return'<li class="tr"><span class="tm">'+t+'</span><div class="tb stp" data-id="'+p.id+'"><div class="stt" data-f="'+p.id+'"><b class="nb">'+(n||'')+'</b><div style="flex:1;min-width:0"><h3>'+esc(p.name)+'</h3><div class="meta"><span class="tag" style="--c:var(--'+p.cat+')">'+ic(p.cat)+esc(lab)+'</span>'+(s.dur?'<span>about '+durText(s.dur)+'</span>':'')+'</div></div></div>'+
+        '<div class="sub">'+esc(shortSum(s.text))+'</div><div class="acts"><button class="btn p" data-d="'+p.id+'">Details</button><a class="btn" target="_blank" rel="noopener" href="'+dirUrl(p)+'">'+ic('nav')+'Directions</a></div></div></li>';
+    }).join('');
+    return'<section class="pday"><h3 class="dh">'+(d.dow===6?'Saturday':'Sunday')+' &middot; '+esc(d.title)+'</h3>'+(d.day?'<div class="wx">'+dayLine(d.day)+'</div>':'')+'<ol class="tl">'+rows+'</ol></section>';
+  }).join('')+'<button class="btn sharebtn" id="sharep2">'+ic('share')+'Copy plan to share</button>'+
+   '<div class="note">Times are a guide. Drive times are approximate straight-line x1.35 at 70 km/h, and activity lengths are estimates unless your list gave a time. Opening hours and bookings are not checked, so check before you go. Lunch uses places from your list only.</div>'+wxNote();
+  syncActive();
+}
 function fitPicks(){
   if(!map||!S.picks||!S.picks.items.length)return;
   const b=new maplibregl.LngLatBounds([ORIGIN.lon,ORIGIN.lat],[ORIGIN.lon,ORIGIN.lat]);
@@ -440,6 +627,7 @@ function render(){
   const h=$('#shead'),b=$('#sbody');
   if(S.view==='detail'&&S.detail){renderDetail(h,b);return;}
   if(!S.picks){S.view='browse';renderBrowse(h,b);return;}
+  if(S.picks.plan){renderPlan(h,b);return;}
   const it=S.picks.items;
   h.innerHTML='<div class="hrow"><h2>Your picks</h2><button class="btn a" id="reroll" aria-label="Re-roll picks">'+ic('shuffle')+'Re-roll</button>'+(it.length?'<button class="ib" id="sharep" aria-label="Copy picks to share">'+ic('share')+'</button>':'')+'<button class="ib" id="closep" aria-label="Back to browse">'+ic('x')+'</button></div>'+
    '<div class="sub">'+(S.mode==='day'?'Day trip within about 2.5h of ':'Overnight camp, Saturday night, from ')+esc(originName())+(S.free?' &middot; free only':'')+' &middot; '+S.picks.count+' places scored</div>'+
@@ -497,7 +685,7 @@ function renderDetail(h,b){
    '</div>';
 }
 function syncActive(){
-  document.querySelectorAll('.card').forEach(c=>c.classList.toggle('act',c.dataset.id===S.active));
+  document.querySelectorAll('.card,.stp[data-id]').forEach(c=>c.classList.toggle('act',c.dataset.id===S.active));
   Object.keys(markers).forEach(id=>{markers[id].el.classList.toggle('act',id===S.active);markers[id].el.parentNode.style.zIndex=id===S.active?6:(markers[id].el.classList.contains('pick')?5:'');});
 }
 /* sheet events */
@@ -510,8 +698,8 @@ document.addEventListener('click',e=>{
   if(el=t.closest('[data-r]')){openDetail(el.dataset.r,false);return;}
   if(t.closest('#sharep,#sharep2')){sharePicks();return;}
   if(el=t.closest('[data-f]')){focusPick(el.dataset.f);return;}
-  if(t.closest('#reroll')){recompute(true);toast('Shuffled close-scoring picks');fitPicks();$('#sbody').scrollTop=0;return;}
-  if(t.closest('#closep')){S.picks=null;S.active=null;S.view='browse';refreshMarkers();render();setSnap('peek');return;}
+  if(t.closest('#reroll')){recompute(true);toast('Planned a different weekend');fitPicks();$('#sbody').scrollTop=0;return;}
+  if(t.closest('#closep')){S.picks=null;S.active=null;S.view='browse';refreshMarkers();render();drawRoute();setSnap('peek');return;}
   if(t.closest('#closed')){S.detail=null;S.active=null;S.view=S.picks?'picks':'browse';render();setSnap('peek');syncActive();return;}
   if(t.closest('#back')){S.view=S.picks?'picks':'browse';S.detail=null;S.active=null;render();syncActive();return;}
 });
@@ -598,18 +786,26 @@ $('#locbtn').onclick=function(){
 };
 /* share */
 function pickText(){
-  if(!S.picks||!S.picks.items.length)return'';
+  if(!S.picks||!S.picks.plan||!S.picks.plan.days.length)return'';
   const est=S.wx&&S.wx.source==='est';
-  return 'Weekend picks ('+(S.mode==='day'?'day trip':'overnight')+' from '+originName()+(est?', offline weather estimate':'')+'):\n'+S.picks.items.map((e,i)=>{
-    const d=e.day;return (i+1)+'. '+e.p.name+' - '+(e.mins<5?'':'about ')+fmtDur(e.mins)+' drive'+(d?', '+d.name+' '+Math.round(d.tmax)+'\u00b0C, '+Math.round(d.pp)+'% rain, wind '+Math.round(d.wind)+' km/h':'')+'\n   '+mapUrl(e.p);}).join('\n');
+  let out='Weekend plan ('+(S.picks.plan.mode==='night'?'overnight':'day trips')+' from '+originName()+(est?', offline weather estimate':'')+'):';
+  S.picks.plan.days.forEach(d=>{
+    out+='\n\n'+(d.dow===6?'SATURDAY':'SUNDAY')+' - '+d.title+(d.day?' ('+Math.round(d.day.tmax)+'\u00b0C, '+Math.round(d.day.pp)+'% rain)':'');
+    d.stops.forEach(s=>{
+      if(s.k==='drive'){if(s.mins>=5)out+='\n   drive to '+s.to.replace(/ \(.*/,'')+' ~'+fmtDur(s.mins)+', '+s.km+' km';return;}
+      if(s.k==='start'||s.k==='home'||s.k==='note'){out+='\n'+fmtT(s.time)+' '+(s.text||'Home');return;}
+      out+='\n'+fmtT(s.time)+' '+(s.label?s.label+': ':'')+(s.p?s.p.name:s.text)+(s.dur?' (about '+durText(s.dur)+')':'')+(s.p?'\n   '+mapUrl(s.p):'');
+    });
+  });
+  return out;
 }
 function sharePicks(){
   const t=pickText();if(!t)return;
-  const done=()=>toast('Picks copied. Paste them into a message.');
+  const done=()=>toast('Plan copied. Paste it into a message.');
   const fb=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();ok?done():toast('Could not copy. Select and copy manually.');}catch(e){toast('Could not copy on this browser.');}};
   if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fb);else fb();
 }
-const APP_VERSION='2026-12-18 b';
+const APP_VERSION='2026-12-18 c';
 $('#refbtn').addEventListener('click',async()=>{
   toast('Getting the latest version (you have '+APP_VERSION+')…');
   $('#refbtn').classList.add('spin');
