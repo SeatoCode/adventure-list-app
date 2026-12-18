@@ -549,13 +549,14 @@ function renderFilter(){
   $('#fbtn').setAttribute('aria-expanded',S.fopen?'true':'false');
   $('#ftile').classList.toggle('open',!!S.fopen);
   $('#fpanel').innerHTML='<button class="fopt" data-fk="all" style="--c:var(--primary)" aria-pressed="'+all+'"><span class="dot">'+ic('filter')+'</span>All places</button>'+
-   CATKEYS.map(k=>'<button class="fopt" data-fk="'+k+'" style="--c:var(--'+k+')" aria-pressed="'+(all?'false':S.layers[k])+'" data-solo="'+(!all&&S.layers[k])+'"><span class="dot">'+ic(k)+'</span>'+CATS[k]+'</button>').join('')+
+   CATKEYS.map(k=>'<button class="fopt" data-fk="'+k+'" style="--c:var(--'+k+')" aria-pressed="'+S.layers[k]+'"><span class="dot">'+ic(k)+'</span>'+CATS[k]+'</button>').join('')+
    '<button class="fopt" data-fk="free" style="--c:var(--hikes)" aria-pressed="'+S.free+'"><span class="dot">'+ic('check')+'</span>Free only</button>';
 }
 function pickCat(k){
+  if(k==='all'){CATKEYS.forEach(x=>S.layers[x]=true);return;}
   const on=CATKEYS.filter(x=>S.layers[x]);
-  if(k==='all'||(on.length===1&&on[0]===k)){CATKEYS.forEach(x=>S.layers[x]=true);}
-  else{CATKEYS.forEach(x=>S.layers[x]=(x===k));}
+  if(S.layers[k]&&on.length===1){toast('Keep at least one type on.');return;}
+  S.layers[k]=!S.layers[k];
 }
 function layersChanged(){renderFilter();applyLayers();if(S.picks)recompute(false);}
 $('#fbtn').addEventListener('click',e=>{e.stopPropagation();S.fopen=!S.fopen;renderFilter();});
@@ -891,7 +892,7 @@ function sharePicks(){
   const fb=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();ok?done():toast('Could not copy. Select and copy manually.');}catch(e){toast('Could not copy on this browser.');}};
   if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fb);else fb();
 }
-const APP_VERSION='2026-12-18 r';
+const APP_VERSION='2026-12-18 s';
 $('#refbtn').addEventListener('click',async()=>{
   toast('Getting the latest version (you have '+APP_VERSION+')…');
   $('#refbtn').classList.add('spin');
