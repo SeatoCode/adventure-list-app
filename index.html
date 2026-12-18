@@ -10,10 +10,10 @@
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.css">
 <style>
 :root{--bg:#F6F8FA;--surface:#fff;--s2:#EAEFF3;--ink:#101820;--muted:#4F5D6B;--line:#D8DFE6;--primary:#8A6100;--accent:#F2B705;--on-accent:#1B1500;--on-primary:#fff;--mapbg:#EEF1F4;
---camping:#C2410C;--freecamp:#D9A400;--beaches:#0E7490;--hikes:#4D7C0F;--swim:#4F46E5;--food:#A21CAF;--pinink:#fff;--shadow:0 6px 24px rgba(16,24,32,.18);
+--camping:#C2410C;--freecamp:#6B7280;--beaches:#0E7490;--hikes:#4D7C0F;--swim:#4F46E5;--food:#A21CAF;--pinink:#fff;--shadow:0 6px 24px rgba(16,24,32,.18);
 --head:"Plus Jakarta Sans","Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 @media(prefers-color-scheme:dark){:root{--bg:#0D1319;--surface:#151D26;--s2:#1E2833;--ink:#EEF3F8;--muted:#9AA9B8;--line:#2B3744;--primary:#E3B23C;--accent:#FFD23F;--on-accent:#1B1500;--on-primary:#1B1500;--mapbg:#121A22;
---camping:#FB923C;--freecamp:#FFD23F;--beaches:#7DD3FC;--hikes:#34D399;--swim:#A5B4FC;--food:#F472B6;--pinink:#0B0D12;--shadow:0 6px 24px rgba(0,0,0,.5)}}
+--camping:#FB923C;--freecamp:#9CA3AF;--beaches:#7DD3FC;--hikes:#34D399;--swim:#A5B4FC;--food:#F472B6;--pinink:#0B0D12;--shadow:0 6px 24px rgba(0,0,0,.5)}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;overflow:hidden}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
@@ -72,6 +72,10 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;str
 .pin .vis{position:absolute;bottom:-4px;right:-5px;width:16px;height:16px;border-radius:50%;background:#16a34a;border:2px solid #fff;display:none;place-items:center;color:#fff}
 .pin .vis svg{width:9px;height:9px;stroke-width:3.5}
 .pin.visited .vis{display:grid}
+.pin .fv{position:absolute;top:-7px;left:-7px;width:18px;height:18px;border-radius:50%;background:var(--accent);color:var(--on-accent);border:2px solid #fff;display:none;place-items:center}
+.pin .fv svg{width:10px;height:10px}
+.pin.faved .fv{display:grid}
+.lowz .pin:not(.pick):not(.act) .fv{display:none}
 .maplibregl-marker{will-change:transform}
 .home{width:16px;height:16px;border-radius:50%;background:var(--primary);border:3px solid #fff;box-shadow:0 0 0 6px rgba(11,95,214,.22)}
 .homel{position:absolute;left:20px;top:-2px;font:700 11px var(--head);color:var(--ink);background:var(--surface);padding:1px 6px;border-radius:6px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.2)}
@@ -518,7 +522,7 @@ const G={
  swim:'<path d="M12 2.5s6 6.2 6 10.8a6 6 0 0 1-12 0C6 8.7 12 2.5 12 2.5z"/><path d="M9.5 14.5a2.6 2.6 0 0 0 2.5 2"/>',
  freecamp:'<path d="M3.5 21 14 3"/><path d="M20.5 21 10 3"/><path d="M15.5 21 12 15l-3.5 6"/><path d="M2 21h20"/>',
  food:'<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
- check:'<path d="M20 6 9 17l-5-5"/>',x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+ check:'<path d="M20 6 9 17l-5-5"/>',star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',starOn:'<path fill="currentColor" d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
  shuffle:'<path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/><path d="m18 2 4 4-4 4"/><path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/><path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/><path d="m18 14 4 4-4 4"/>',
  nav:'<path d="m3 11 19-9-9 19-2-8z"/>',ext:'<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',back:'<path d="m15 18-6-6 6-6"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>'};
 const ic=(k,cls)=>'<svg class="i'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+G[k]+'</svg>';
@@ -528,11 +532,14 @@ const byId={};PINS.forEach(p=>{p.cat=(p.tab==='hikes'&&p.kind==='Swim')?'swim':p
 const LOOK={wollomombi:'Lookout',dangars:'Lookout',canobolas:'Lookout',glasshouse:'Lookout','kangaroo-valley':'Scenic stop',bombala:'Wildlife spot'};
 function lab(p){if(LOOK[p.id])return LOOK[p.id];return CAT1[p.cat];}
 function ik(p){if(LOOK[p.id])return 'lookout';return p.cat==='hikes'?'hike':p.cat;}
-const S={mode:'day',layers:{camping:true,freecamp:true,beaches:true,hikes:true,swim:true,food:true},picks:null,view:'browse',detail:null,wx:null,visited:new Set(),active:null,snap:'hidden',sat:false,free:false,q:'',loc:null,fopen:false};
+const S={mode:'day',layers:{camping:true,freecamp:false,beaches:true,hikes:true,swim:true,food:true},picks:null,view:'browse',detail:null,wx:null,visited:new Set(),active:null,snap:'hidden',sat:false,free:false,q:'',loc:null,fopen:false,favs:new Set(),favOnly:false};
 let map=null,markers={},homeM=null,youM=null;
 /* storage */
 const KEY='adventureVisited_v1';
 try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');if(Array.isArray(a))a.forEach(x=>S.visited.add(x));}catch(e){}
+const FKEY='adventureFavs_v1';
+try{const a=JSON.parse(localStorage.getItem(FKEY)||'[]');if(Array.isArray(a))a.forEach(x=>S.favs.add(x));}catch(e){}
+function saveFavs(){try{localStorage.setItem(FKEY,JSON.stringify([...S.favs]));}catch(e){}}
 function saveVisited(){try{localStorage.setItem(KEY,JSON.stringify([...S.visited]));}catch(e){}}
 const MKEY='adventureMode_v1';
 try{const m=localStorage.getItem(MKEY);if(m==='day'||m==='night')S.mode=m;}catch(e){}
@@ -542,25 +549,29 @@ const originQ=()=>S.loc?S.loc.lat.toFixed(4)+','+S.loc.lon.toFixed(4):'Camden+NS
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2400);}
 /* chips */
 const CATKEYS=Object.keys(CATS);
-function filterLabel(){const on=CATKEYS.filter(k=>S.layers[k]);const base=on.length===CATKEYS.length?'All places':on.length===1?CATS[on[0]]:on.length+' types';return base+(S.free?' · Free':'');}
+const MAINKEYS=CATKEYS.filter(k=>k!=='freecamp');
+function filterLabel(){const on=CATKEYS.filter(k=>S.layers[k]);const main=MAINKEYS.every(k=>S.layers[k]);
+  const base=main&&!S.layers.freecamp?'All places':main&&S.layers.freecamp?'All + free camps':on.length===1?CATS[on[0]]:on.length+' types';
+  return (S.favOnly?'Favourites · ':'')+base+(S.free?' · Free':'');}
 function renderFilter(){
-  const on=CATKEYS.filter(k=>S.layers[k]),all=on.length===CATKEYS.length;
+  const all=MAINKEYS.every(k=>S.layers[k])&&!S.layers.freecamp;
   $('#flabel').textContent=filterLabel();
   $('#fbtn').setAttribute('aria-expanded',S.fopen?'true':'false');
   $('#ftile').classList.toggle('open',!!S.fopen);
   $('#fpanel').innerHTML='<button class="fopt" data-fk="all" style="--c:var(--primary)" aria-pressed="'+all+'"><span class="dot">'+ic('filter')+'</span>All places</button>'+
    CATKEYS.map(k=>'<button class="fopt" data-fk="'+k+'" style="--c:var(--'+k+')" aria-pressed="'+S.layers[k]+'"><span class="dot">'+ic(k)+'</span>'+CATS[k]+'</button>').join('')+
+   '<button class="fopt" data-fk="fav" style="--c:var(--accent)" aria-pressed="'+S.favOnly+'"><span class="dot">'+ic('starOn')+'</span>Favourites only</button>'+
    '<button class="fopt" data-fk="free" style="--c:var(--hikes)" aria-pressed="'+S.free+'"><span class="dot">'+ic('check')+'</span>Free only</button>';
 }
 function pickCat(k){
-  if(k==='all'){CATKEYS.forEach(x=>S.layers[x]=true);return;}
+  if(k==='all'){CATKEYS.forEach(x=>S.layers[x]=(x!=='freecamp'));return;}
   const on=CATKEYS.filter(x=>S.layers[x]);
   if(S.layers[k]&&on.length===1){toast('Keep at least one type on.');return;}
   S.layers[k]=!S.layers[k];
 }
 function layersChanged(){renderFilter();applyLayers();if(S.picks)recompute(false);}
 $('#fbtn').addEventListener('click',e=>{e.stopPropagation();S.fopen=!S.fopen;renderFilter();});
-$('#fpanel').addEventListener('click',e=>{const b=e.target.closest('[data-fk]');if(!b)return;e.stopPropagation();const k=b.dataset.fk;if(k==='free')S.free=!S.free;else pickCat(k);layersChanged();});
+$('#fpanel').addEventListener('click',e=>{const b=e.target.closest('[data-fk]');if(!b)return;e.stopPropagation();const k=b.dataset.fk;if(k==='free')S.free=!S.free;else if(k==='fav')S.favOnly=!S.favOnly;else pickCat(k);layersChanged();});
 document.addEventListener('click',e=>{if(S.fopen&&!e.target.closest('#ftile')){S.fopen=false;renderFilter();}});
 function setMode(m,init){S.mode=m;if(!init)saveMode();$('#m-day').setAttribute('aria-pressed',m==='day');$('#m-night').setAttribute('aria-pressed',m==='night');
   if(m==='night'&&!S.layers.camping){S.layers.camping=true;renderFilter();applyLayers();}
@@ -726,7 +737,7 @@ function render(){
 function hay(p){return [p.name,p.area,p.region,p.kind,p.trip,CATS[p.cat],lab(p),p.sum,p.cost,isFree(p)?'free':'',isSwim(p)?'swim swimming':'',(p.do||[]).join(' ')].join(' ').toLowerCase();}
 function browseList(){
   const toks=S.q.toLowerCase().split(/\s+/).filter(Boolean);
-  return PINS.filter(p=>S.layers[p.cat]&&(!S.free||isFree(p))&&toks.every(t=>hay(p).indexOf(t)>=0))
+  return PINS.filter(p=>S.layers[p.cat]&&(!S.free||isFree(p))&&(!S.favOnly||S.favs.has(p.id))&&toks.every(t=>hay(p).indexOf(t)>=0))
     .map(p=>({p,km:p.lat!=null?hav(ORIGIN.lat,ORIGIN.lon,p.lat,p.lon):null}))
     .sort((a,b)=>(a.km==null)-(b.km==null)||a.km-b.km);
 }
@@ -741,7 +752,7 @@ function card(e,i){
    '<div class="cthumb" style="--c:var(--'+p.cat+')" data-f="'+p.id+'">'+ic(ik(p))+(p.img?'<img alt="" loading="lazy" referrerpolicy="no-referrer" src="'+esc(p.img)+'" onerror="this.remove()">':'')+'</div>'+
    (e.used&&e.used.length?'<div class="wx"><span class="wxl">Forecast used'+(est?' (offline estimate)':'')+'</span>'+e.used.map(d=>'<div>'+dayLine(d)+'</div>').join('')+'</div>':'')+
    '<ul class="why">'+good.map(x=>'<li>'+esc(x[1])+'</li>').join('')+bad.map(x=>'<li class="bad">'+esc(x[1])+'</li>').join('')+'</ul>'+
-   '<div class="acts"><button class="btn p" data-d="'+p.id+'">Details</button><button class="btn'+(vis?' on':'')+'" data-v="'+p.id+'">'+(vis?ic('check')+'Visited':'Mark visited')+'</button><a class="btn" target="_blank" rel="noopener" href="'+dirUrl(p)+'">'+ic('nav')+'Directions</a>'+(link?'<a class="btn" target="_blank" rel="noopener" href="'+esc(link.u)+'">'+ic('ext')+esc(link.l)+'</a>':'')+'</div></article>';
+   '<div class="acts"><button class="btn p" data-d="'+p.id+'">Details</button><button class="btn'+(S.favs.has(p.id)?' on':'')+'" data-fav="'+p.id+'" aria-pressed="'+S.favs.has(p.id)+'">'+ic(S.favs.has(p.id)?'starOn':'star')+(S.favs.has(p.id)?'Saved':'Favourite')+'</button><button class="btn'+(vis?' on':'')+'" data-v="'+p.id+'">'+(vis?ic('check')+'Visited':'Mark visited')+'</button><a class="btn" target="_blank" rel="noopener" href="'+dirUrl(p)+'">'+ic('nav')+'Directions</a>'+(link?'<a class="btn" target="_blank" rel="noopener" href="'+esc(link.u)+'">'+ic('ext')+esc(link.l)+'</a>':'')+'</div></article>';
 }
 const mapUrl=p=>'https://www.google.com/maps/search/?api=1&query='+p.lat+','+p.lon;
 const dirUrl=p=>'https://www.google.com/maps/dir/?api=1&origin='+originQ()+'&destination='+p.lat+','+p.lon;
@@ -762,7 +773,7 @@ function renderDetail(h,b){
    (p.bring?'<h3 class="sec">Bring</h3><p style="margin:0;font-size:14px">'+esc(p.bring)+'</p>':'')+
    (near.length?'<h3 class="sec">Nearby</h3><ul class="l">'+near.map(k=>'<li>'+esc(k)+(typeof p.near[k]==='string'?': '+esc(p.near[k]):'')+'</li>').join('')+'</ul>':'')+
    (p.warn?'<div class="warn">'+esc(p.warn)+'</div>':'')+
-   '<div class="acts" style="margin-top:18px"><button class="btn'+(vis?' on':' a')+'" data-v="'+p.id+'">'+(vis?ic('check')+'Visited (tap to undo)':'Mark visited')+'</button>'+
+   '<div class="acts" style="margin-top:18px"><button class="btn'+(S.favs.has(p.id)?' on':'')+'" data-fav="'+p.id+'" aria-pressed="'+S.favs.has(p.id)+'">'+ic(S.favs.has(p.id)?'starOn':'star')+(S.favs.has(p.id)?'Saved (tap to undo)':'Favourite')+'</button><button class="btn'+(vis?' on':' a')+'" data-v="'+p.id+'">'+(vis?ic('check')+'Visited (tap to undo)':'Mark visited')+'</button>'+
    (p.site?'<a class="btn p" target="_blank" rel="noopener" href="'+esc(p.site)+'">'+ic('ext')+esc(p.siteLabel||'Official website')+'</a>':'')+
    (p.lat!=null?'<a class="btn'+(p.site?'':' p')+'" target="_blank" rel="noopener" href="'+dirUrl(p)+'">'+ic('nav')+'Directions</a><a class="btn" target="_blank" rel="noopener" href="'+mapUrl(p)+'">Google Maps</a>':'')+
    (p.url?'<a class="btn" target="_blank" rel="noopener" href="'+esc(p.url)+'">'+ic('ext')+esc(p.urlLabel||'More info')+'</a>':'')+
@@ -779,6 +790,7 @@ document.addEventListener('click',e=>{
   const t=e.target;let el;
   if(el=t.closest('[data-rm]')){const q=el.dataset.rm.split(':');const y=$('#sbody').scrollTop;planRemove(+q[0],+q[1]);$('#sbody').scrollTop=y;return;}
   if(t.closest('#undorm')){planUndo();return;}
+  if(el=t.closest('[data-fav]')){const id=el.dataset.fav;if(S.favs.has(id)){S.favs.delete(id);toast('Removed from favourites');}else{S.favs.add(id);toast('Added to favourites');}saveFavs();updPinFav(id);if(S.favOnly)applyLayers();const y=$('#sbody').scrollTop;render();$('#sbody').scrollTop=y;return;}
   if(el=t.closest('[data-v]')){const id=el.dataset.v;if(S.visited.has(id)){S.visited.delete(id);toast('Removed from visited');}else{S.visited.add(id);toast('Marked visited. Re-roll will favour new places.');}saveVisited();updPinVisited(id);const y=$('#sbody').scrollTop;render();$('#sbody').scrollTop=y;return;}
   if(el=t.closest('[data-d]')){openDetail(el.dataset.d,true);return;}
   if(el=t.closest('[data-r]')){openDetail(el.dataset.r,false);return;}
@@ -812,17 +824,18 @@ function openDetail(id,keep){S.detail=id;S.view='detail';S.active=id;render();sy
 /* markers */
 function mk(p){
   const el=document.createElement('div');el.className='pin';el.style.setProperty('--c','var(--'+p.cat+')');el.setAttribute('role','button');el.setAttribute('aria-label',p.name);el.tabIndex=0;
-  el.innerHTML=ic(ik(p))+'<span class="rk"></span><span class="vis">'+ic('check')+'</span>';
+  el.innerHTML=ic(ik(p))+'<span class="rk"></span><span class="vis">'+ic('check')+'</span><span class="fv">'+ic('starOn')+'</span>';
+  if(S.favs.has(p.id))el.classList.add('faved');
   if(S.visited.has(p.id))el.classList.add('visited');
-  if(p.cat==='freecamp')el.style.color='#1B1500';
   const act=()=>{if(S.picks&&S.picks.items.some(e=>e.p.id===p.id)&&S.view==='picks'&&false){}openDetail(p.id,false);};
   el.addEventListener('click',ev=>{ev.stopPropagation();act();});
   el.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();act();}});
   const w=document.createElement('div');w.appendChild(el);w.setAttribute('aria-label',p.name);
   return el;
 }
+function updPinFav(id){if(markers[id])markers[id].el.classList.toggle('faved',S.favs.has(id));}
 function updPinVisited(id){if(markers[id])markers[id].el.classList.toggle('visited',S.visited.has(id));}
-function applyLayers(){Object.keys(markers).forEach(id=>{markers[id].el.parentNode.style.display=(S.layers[byId[id].cat]&&(!S.free||isFree(byId[id])))?'':'none';});}
+function applyLayers(){Object.keys(markers).forEach(id=>{markers[id].el.parentNode.style.display=(S.layers[byId[id].cat]&&(!S.free||isFree(byId[id]))&&(!S.favOnly||S.favs.has(id)))?'':'none';});}
 function refreshMarkers(){
   const pk={};if(S.picks)S.picks.items.forEach((e,i)=>pk[e.p.id]=i+1);
   const any=Object.keys(pk).length>0;
@@ -892,7 +905,7 @@ function sharePicks(){
   const fb=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();ok?done():toast('Could not copy. Select and copy manually.');}catch(e){toast('Could not copy on this browser.');}};
   if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fb);else fb();
 }
-const APP_VERSION='2026-12-18 s';
+const APP_VERSION='2026-12-18 t';
 $('#refbtn').addEventListener('click',async()=>{
   toast('Getting the latest version (you have '+APP_VERSION+')…');
   $('#refbtn').classList.add('spin');
