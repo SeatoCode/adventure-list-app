@@ -382,12 +382,13 @@ function wxForDay(wx,dow){
 }
 function pickWeighted(list,rng,spread){
   if(!list.length)return null;
-  const top=list.slice(0,5),best=top[0].score;
-  const w=top.map(e=>Math.exp((e.score-best)/(spread||9)));
+  const top=list.slice(0,10),best=top[0].score;
+  const w=top.map(e=>Math.exp((e.score-best)/(spread||14)));
   let r=rng()*w.reduce((a,b)=>a+b,0);
   for(let i=0;i<top.length;i++){r-=w[i];if(r<=0)return top[i];}
   return top[0];
 }
+function recentPen(ctx,list){const r=ctx.recent||[];if(!r.length)return list;const lastCat=ctx.lastCat;list.forEach(e=>{const i=r.lastIndexOf(e.p.id);if(i>=0)e.score-=i>=r.length-4?30:18;else if(lastCat&&e.p.cat===lastCat)e.score-=6;});return list.sort((a,b)=>b.score-a.score||a.mins-b.mins);}
 function whatText(p){const d=(p.do||[]).filter(Boolean).slice(0,2);return d.length?d.join(' \u00b7 '):p.sum;}
 function dayWeather(wx,p,dow){const ds=(wx&&wx.byId&&wx.byId[p.id]&&wx.byId[p.id].days)||[];return ds.find(d=>d.dow===dow)||null;}
 /* ctx: {pins,wx,layers,free,visited,origin} */
@@ -414,6 +415,7 @@ function buildDayTrip(ctx,dow,exclude,rng){
   if(actPool.length)pool=actPool;
   const ranked=pool.map(p=>evaluate(p,wxd,o)).filter(e=>!e.excluded).sort((a,b)=>b.score-a.score||a.mins-b.mins);
   if(!ranked.length)return null;
+  recentPen(ctx,ranked);
   const heroE=pickWeighted(ranked,rng),hero=heroE.p,isFood=hero.tab==='food';
   const used=new Set([hero.id].concat([...exclude]));
   const places=[hero];
@@ -450,6 +452,7 @@ function buildOvernight(ctx,rngA,rngB){
   const camps=ctx.pins.filter(p=>allowedPin(ctx,p)&&p.tab==='camping');
   const ranked=camps.map(p=>evaluate(p,ctx.wx,o)).filter(e=>!e.excluded).sort((a,b)=>b.score-a.score||a.mins-b.mins);
   if(!ranked.length)return null;
+  recentPen(ctx,ranked);
   const camp=pickWeighted(ranked,rngA).p;
   const nb=[];[].concat((camp.near&&camp.near.hikes)||[],(camp.near&&camp.near.beaches)||[]).forEach(id=>{const q=ctx.byId[id];if(q&&q.lat!=null&&allowedPin(ctx,q))nb.push(q);});
   const extra=ctx.pins.filter(p=>allowedPin(ctx,p)&&p.tab!=='food'&&p.tab!=='camping'&&nb.indexOf(p)<0&&pdist(camp,p)<=35).sort((a,b)=>pdist(camp,a)-pdist(camp,b));
@@ -589,11 +592,14 @@ function wxNote(){if(!S.wx)return'';return S.wx.source==='live'?'<div class="not
 function dayLine(d){return '<b>'+esc(d.name)+'</b> '+esc(codeLabel(d.code))+', '+Math.round(d.tmax)+'\u00b0C, '+Math.round(d.pp)+'% rain, wind '+Math.round(d.wind)+' km/h, UV '+Math.round(d.uv);}
 /* picks */
 function opts(){return{mode:S.mode,layers:S.layers,visited:S.visited,free:S.free};}
-function planCtx(){return{pins:PINS.filter(p=>p.tab!=='freecamp'),byId:byId,wx:S.wx,layers:S.layers,free:S.free,visited:S.visited,origin:ORIGIN,originName:originName()==='your location'?'your location':'Camden',mode:S.mode};}
+const RKEY='adventureRecent_v1';
+let RECENT=[];try{const a=JSON.parse(localStorage.getItem(RKEY)||'[]');if(Array.isArray(a))RECENT=a.slice(-14);}catch(e){}
+function planCtx(){return{recent:RECENT,lastCat:RECENT.length&&byId[RECENT[RECENT.length-1]]?byId[RECENT[RECENT.length-1]].cat:null,pins:PINS.filter(p=>p.tab!=='freecamp'),byId:byId,wx:S.wx,layers:S.layers,free:S.free,visited:S.visited,origin:ORIGIN,originName:originName()==='your location'?'your location':'Camden',mode:S.mode};}
 function recompute(reroll){
   const seeds=[Math.floor(Math.random()*1e9),Math.floor(Math.random()*1e9)];
   const plan=buildWeekend(planCtx(),seeds);
   plan.seeds=seeds;
+  if(plan.days&&plan.days[0]&&plan.days[0].hero){RECENT.push(plan.days[0].hero.id);RECENT=RECENT.slice(-14);try{localStorage.setItem(RKEY,JSON.stringify(RECENT));}catch(e){}}
   const seen=new Set(),items=[];
   plan.days.forEach(d=>d.places.forEach(p=>{if(!seen.has(p.id)){seen.add(p.id);items.push({p:p});}}));
   (plan.nearby||[]).forEach(n=>{if(!seen.has(n.p.id)){seen.add(n.p.id);items.push({p:n.p});}});
@@ -906,7 +912,7 @@ function sharePicks(){
   const fb=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();ok?done():toast('Could not copy. Select and copy manually.');}catch(e){toast('Could not copy on this browser.');}};
   if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fb);else fb();
 }
-const APP_VERSION='2026-12-18 x';
+const APP_VERSION='2026-12-18 y';
 $('#refbtn').addEventListener('click',async()=>{
   toast('Getting the latest version (you have '+APP_VERSION+')…');
   $('#refbtn').classList.add('spin');
