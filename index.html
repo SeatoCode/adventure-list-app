@@ -118,6 +118,7 @@ ul.why li.bad::before{content:"!";background:color-mix(in srgb,var(--accent) 18%
 .whynot{border:1.5px dashed var(--line);border-radius:16px;padding:12px 14px;margin:12px 0;font-size:14px;color:var(--muted)}
 .whynot b{color:var(--ink);font-family:var(--head)}
 .nl{list-style:none;margin:6px 0 0;padding:0}.nr{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}.nn{font:700 14.5px var(--head)}
+.rmv{flex:0 0 auto;width:34px;height:34px;min-width:34px}
 .pday{margin:14px 0 6px}.dh{margin:0 0 6px;font:800 16px var(--head)}
 .tl{list-style:none;margin:6px 0 0;padding:0}.tr{display:flex;gap:10px;padding:0 0 10px}.tm{flex:0 0 58px;font:700 12.5px var(--head);color:var(--muted);padding-top:2px;text-align:right}
 .tb{flex:1;min-width:0;font-size:14px;border-left:2px solid var(--line);padding-left:12px}.tr.drv .tb{color:var(--muted);font-size:12.5px;font-style:italic}
@@ -575,7 +576,7 @@ function recompute(reroll){
   const seen=new Set(),items=[];
   plan.days.forEach(d=>d.places.forEach(p=>{if(!seen.has(p.id)){seen.add(p.id);items.push({p:p});}}));
   (plan.nearby||[]).forEach(n=>{if(!seen.has(n.p.id)){seen.add(n.p.id);items.push({p:n.p});}});
-  S.picks={plan:plan,items:items,count:PINS.filter(p=>p.lat!=null).length};
+  S.picks={plan:plan,undo:[],items:items,count:PINS.filter(p=>p.lat!=null).length};
   S.view='picks';S.active=null;S.detail=null;
   refreshMarkers();render();drawRoute();
 }
@@ -614,6 +615,49 @@ async function drawRoute(){
 }
 function durText(m){if(m<=0)return'';const h=Math.floor(m/60),mm=m%60;return(h?h+'h':'')+(h&&mm?' ':'')+(mm?mm+'m':'');}
 function shortSum(t){t=String(t||'');return t.length>150?t.slice(0,147).replace(/\s+\S*$/,'')+'...':t;}
+function rebuildDay(d){
+  const items=d.stops.filter(x=>x.k!=='drive'&&x.k!=='home'&&!(x.k==='note'&&/^Spare time/.test(x.text)));
+  const hadHome=d.stops.some(x=>x.k==='home'),on=originName()==='your location'?'your location':'Camden';
+  let pos=d.route.origin,clock=items[0]&&items[0].k==='start'?items[0].time:450;const out=[];
+  items.forEach(it=>{
+    if(it.k==='start'){clock=it.time;out.push(it);return;}
+    if(it.k==='note'){it.time=/^Camp dinner/.test(it.text)?Math.max(it.time,clock):clock;out.push(it);return;}
+    if(it.p){
+      const dd=pdist(pos,it.p),m=roadMin(dd);
+      if(it.k==='meal'){if(it.time-m-clock>=75)out.push({k:'note',time:clock,text:'Spare time: take it slow, look around, or have a coffee nearby.'});clock=Math.max(clock,it.time-m);}
+      if(m>=3)out.push({k:'drive',time:clock,mins:m,km:roadKm(dd),to:it.p.name});
+      clock+=m;pos=it.p;it.time=clock;out.push(it);clock+=it.dur||0;
+    }else{it.time=Math.max(clock,it.time);out.push(it);clock=it.time+(it.dur||0);}
+  });
+  if(hadHome){const dest=d.route.dest,dd=pdist(pos,dest),m=roadMin(dd);out.push({k:'drive',time:clock,mins:m,km:roadKm(dd),to:on,home:true});clock+=m;out.push({k:'home',time:clock,text:'Home'});}
+  d.stops=out;
+  d.places=out.filter(x=>x.p&&x.k!=='drive').map(x=>x.p);
+  d.ids=d.places.map(q=>q.id);
+  d.route.via=d.places.filter(q=>!(d.type==='night'&&d.dow===6&&q===d.hero));
+  if(d.type==='day'&&d.places.length){if(d.places.indexOf(d.hero)<0)d.hero=d.places[0];d.title=d.hero.name.replace(/ \(.*/,'');}
+}
+function planItems(pl){
+  const seen=new Set(),items=[];
+  pl.days.forEach(d=>d.places.forEach(q=>{if(!seen.has(q.id)){seen.add(q.id);items.push({p:q});}}));
+  (pl.nearby||[]).forEach(n=>{if(!seen.has(n.p.id)){seen.add(n.p.id);items.push({p:n.p});}});
+  return items;
+}
+function planChanged(){
+  const pl=S.picks.plan;S.picks.items=planItems(pl);S.active=null;
+  refreshMarkers();render();drawRoute();
+}
+function planRemove(di,si){
+  const pl=S.picks&&S.picks.plan;if(!pl)return;const d=pl.days[di];if(!d)return;const st=d.stops[si];if(!st||st.k==='camp'||(!st.p&&st.k!=='meal'))return;
+  (S.picks.undo=S.picks.undo||[]).push({di:di,stops:d.stops.map(x=>Object.assign({},x)),name:st.p?st.p.name:'stop'});
+  d.stops.splice(si,1);rebuildDay(d);planChanged();toast('Removed. Tap Undo to bring it back.');
+}
+function planUndo(){
+  const u=S.picks&&S.picks.undo&&S.picks.undo.pop();if(!u)return;
+  const d=S.picks.plan.days[u.di];d.stops=u.stops;
+  d.places=d.stops.filter(x=>x.p&&x.k!=='drive').map(x=>x.p);d.ids=d.places.map(q=>q.id);
+  d.route.via=d.places.filter(q=>!(d.type==='night'&&d.dow===6&&q===d.hero));
+  planChanged();
+}
 function nearbyHtml(pl,idx){
   if(pl.mode!=='night'||!pl.camp)return'';
   const c=pl.camp,rows=(pl.nearby||[]).map(n=>{const p=n.p;return'<li class="nr" data-f="'+p.id+'"><b class="nb">'+(idx[p.id]||'')+'</b><div style="flex:1;min-width:0"><div class="nn">'+esc(p.name)+'</div><div class="sub">'+esc(CAT1[p.cat])+' &middot; about '+n.km+' km from camp</div></div><button class="btn" data-d="'+p.id+'">Details</button></li>';}).join('');
@@ -626,8 +670,9 @@ function renderPlan(h,b){
    '<div class="sub">'+(night?'Overnight camp, Saturday night':'A main stop, a quick stop and dinner, '+(pl.days.length&&pl.days[0].dow===0?'Sunday':'Saturday')+' looks best')+', from and back to '+esc(originName()==='your location'?'your location':'Camden')+(S.free?' &middot; free only':'')+'</div>'+
    (pl.days.length?'<div class="minis">'+S.picks.items.map((e,i)=>'<button data-f="'+e.p.id+'"><b>'+(i+1)+'</b>'+esc(e.p.name.replace(/ \(.*/,'').slice(0,22))+'</button>').join('')+'</div>':'');
   if(!pl.days.length){b.innerHTML='<div class="empty">'+(night?'No campsite fits. Turn Camping back on in the filter, or try Day trip.':'Nothing fits for a day trip. Check the filter and Free only. Campsites only appear in Overnight mode.')+'</div>'+wxNote();syncActive();return;}
-  b.innerHTML=pl.days.map((d,di)=>{
-    const rows=d.stops.map(s=>{
+  const undo=(S.picks.undo&&S.picks.undo.length)?'<button class="btn" id="undorm" style="margin-top:10px">Undo remove ('+esc(S.picks.undo[S.picks.undo.length-1].name.replace(/ \(.*/,''))+')</button>':'';
+  b.innerHTML=undo+pl.days.map((d,di)=>{
+    const rows=d.stops.map((s,si)=>{
       const t=fmtT(s.time);
       if(s.k==='drive'){if(s.mins<5)return'';return'<li class="tr drv"><span class="tm"></span><div class="tb">Drive to '+esc(s.to.replace(/ \(.*/,''))+' &middot; about '+fmtDur(s.mins)+' &middot; '+s.km+' km</div></li>';}
       if(s.k==='start')return'<li class="tr"><span class="tm">'+t+'</span><div class="tb"><b>'+esc(s.text)+'</b></div></li>';
@@ -636,7 +681,7 @@ function renderPlan(h,b){
       const p=s.p,lab=s.label||(s.k==='camp'?'Camp':(p?CAT1[p.cat]:''));
       if(!p)return'<li class="tr"><span class="tm">'+t+'</span><div class="tb stp"><div class="stt"><span class="tag" style="--c:var(--food)">'+ic('food')+esc(s.label||'Meal')+'</span></div><div class="sub">'+esc(s.text)+'</div></div></li>';
       const n=idx[p.id];
-      return'<li class="tr"><span class="tm">'+t+'</span><div class="tb stp" data-id="'+p.id+'"><div class="stt" data-f="'+p.id+'"><b class="nb">'+(n||'')+'</b><div style="flex:1;min-width:0"><h3>'+esc(p.name)+'</h3><div class="meta"><span class="tag" style="--c:var(--'+p.cat+')">'+ic(p.cat)+esc(lab)+'</span>'+(s.dur?'<span>about '+durText(s.dur)+'</span>':'')+'</div></div></div>'+
+      return'<li class="tr"><span class="tm">'+t+'</span><div class="tb stp" data-id="'+p.id+'"><div class="stt" data-f="'+p.id+'"><b class="nb">'+(n||'')+'</b><div style="flex:1;min-width:0"><h3>'+esc(p.name)+'</h3><div class="meta"><span class="tag" style="--c:var(--'+p.cat+')">'+ic(p.cat)+esc(lab)+'</span>'+(s.dur?'<span>about '+durText(s.dur)+'</span>':'')+'</div></div>'+(s.k==='camp'?'':'<button class="ib rmv" data-rm="'+di+':'+si+'" aria-label="Remove '+esc(p.name)+' from the plan">'+ic('x')+'</button>')+'</div>'+
         '<div class="sub">'+esc(shortSum(s.text))+'</div><div class="acts"><button class="btn p" data-d="'+p.id+'">Details</button><a class="btn" target="_blank" rel="noopener" href="'+dirUrl(p)+'">'+ic('nav')+'Directions</a></div></div></li>';
     }).join('');
     return'<section class="pday"><h3 class="dh">'+(d.dow===6?'Saturday':'Sunday')+' &middot; '+esc(d.title)+'</h3>'+(d.day?'<div class="wx">'+dayLine(d.day)+'</div>':'')+'<ol class="tl">'+rows+'</ol></section>';
@@ -722,6 +767,8 @@ const sheet=$('#sheet');
 function setSnap(s){if(S.view==='browse'&&!S.picks&&!S.detail)s='hidden';S.snap=s;sheet.className=s==='hidden'?'':'s-'+s;document.body.classList.toggle('sheet-on',s!=='hidden');document.body.classList.toggle('bpeek',s==='peek'&&S.view==='browse');}
 document.addEventListener('click',e=>{
   const t=e.target;let el;
+  if(el=t.closest('[data-rm]')){const q=el.dataset.rm.split(':');const y=$('#sbody').scrollTop;planRemove(+q[0],+q[1]);$('#sbody').scrollTop=y;return;}
+  if(t.closest('#undorm')){planUndo();return;}
   if(el=t.closest('[data-v]')){const id=el.dataset.v;if(S.visited.has(id)){S.visited.delete(id);toast('Removed from visited');}else{S.visited.add(id);toast('Marked visited. Re-roll will favour new places.');}saveVisited();updPinVisited(id);const y=$('#sbody').scrollTop;render();$('#sbody').scrollTop=y;return;}
   if(el=t.closest('[data-d]')){openDetail(el.dataset.d,true);return;}
   if(el=t.closest('[data-r]')){openDetail(el.dataset.r,false);return;}
@@ -834,7 +881,7 @@ function sharePicks(){
   const fb=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();ok?done():toast('Could not copy. Select and copy manually.');}catch(e){toast('Could not copy on this browser.');}};
   if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fb);else fb();
 }
-const APP_VERSION='2026-12-18 h';
+const APP_VERSION='2026-12-18 i';
 $('#refbtn').addEventListener('click',async()=>{
   toast('Getting the latest version (you have '+APP_VERSION+')…');
   $('#refbtn').classList.add('spin');
