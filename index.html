@@ -413,7 +413,7 @@ function buildDayTrip(ctx,dow,exclude,rng){
     else{clock=Math.max(clock,720);stops.push({k:'meal',label:'Lunch',p:null,time:clock,dur:45,text:'Packed lunch or a local cafe. Nothing from your list within 35 km of '+hero.name+'.'});clock+=45;}
     /* afternoon stop */
     const warm=wxd&&dayWeather(wxd,hero,dow)&&dayWeather(wxd,hero,dow).tmax>=26;
-    const near=ctx.pins.filter(p=>allowedPin(ctx,p)&&p.tab!=='food'&&p.tab!=='camping'&&!used.has(p.id)&&!exclude.has(p.id)&&pdist(pos,p)<=45)
+    const near=ctx.pins.filter(p=>allowedPin(ctx,p)&&p.tab!=='food'&&p.tab!=='camping'&&!used.has(p.id)&&!exclude.has(p.id)&&pdist(pos,p)<=45&&(pdist(pos,p)+pdist(p,O)-pdist(pos,O))<=25)
       .map(p=>{const e=evaluate(p,wxd,o);return{p,e,d:pdist(pos,p),sc:(e.excluded?-99:e.score)-pdist(pos,p)*0.6+(warm&&(p.cat==='beaches'||p.cat==='swim')?8:0)};}).filter(x=>x.sc>-50).sort((a,b)=>b.sc-a.sc);
     const cand=near[0];
     if(cand){
@@ -818,7 +818,7 @@ function sharePicks(){
   const fb=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();ok?done():toast('Could not copy. Select and copy manually.');}catch(e){toast('Could not copy on this browser.');}};
   if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fb);else fb();
 }
-const APP_VERSION='2026-12-18 e';
+const APP_VERSION='2026-12-18 f';
 $('#refbtn').addEventListener('click',async()=>{
   toast('Getting the latest version (you have '+APP_VERSION+')…');
   $('#refbtn').classList.add('spin');
