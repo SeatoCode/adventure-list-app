@@ -851,6 +851,7 @@ function initMap(){
     let warned=false;map.on('error',()=>{if(!warned){warned=true;const n=$('#nomap');n.style.display='block';n.textContent='Map tiles could not load. Pins and picks still work.';setTimeout(()=>n.style.display='none',6000);}});
     const b=new maplibregl.LngLatBounds();
     PINS.forEach(p=>{if(p.lat==null)return;const el=mk(p);const m=new maplibregl.Marker({element:el.parentNode,anchor:'bottom'}).setLngLat([p.lon,p.lat]).addTo(map);markers[p.id]={m,el};b.extend([p.lon,p.lat]);});
+    applyLayers();
     const he=document.createElement('div');he.className='home';he.innerHTML='<span class="homel">Camden (home)</span>';homeM=new maplibregl.Marker({element:he}).setLngLat([CAMDEN.lon,CAMDEN.lat]).addTo(map);
     map.fitBounds(b,{padding:{top:130,bottom:110,left:30,right:30},duration:0,maxZoom:8});
     map.on('click',()=>{if(S.snap==='full')setSnap('half');});
@@ -905,7 +906,7 @@ function sharePicks(){
   const fb=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();ok?done():toast('Could not copy. Select and copy manually.');}catch(e){toast('Could not copy on this browser.');}};
   if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fb);else fb();
 }
-const APP_VERSION='2026-12-18 v';
+const APP_VERSION='2026-12-18 w';
 $('#refbtn').addEventListener('click',async()=>{
   toast('Getting the latest version (you have '+APP_VERSION+')…');
   $('#refbtn').classList.add('spin');
