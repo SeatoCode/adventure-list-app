@@ -9,10 +9,10 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4/dist/maplibre-gl.css">
 <style>
-:root{--bg:#F6F8FA;--surface:#fff;--s2:#EAEFF3;--ink:#101820;--muted:#4F5D6B;--line:#D8DFE6;--primary:#0B5FD6;--accent:#E5484D;--on-accent:#fff;--on-primary:#fff;--mapbg:#EEF1F4;
+:root{--bg:#F6F8FA;--surface:#fff;--s2:#EAEFF3;--ink:#101820;--muted:#4F5D6B;--line:#D8DFE6;--primary:#0B5FD6;--accent:#F2B705;--on-accent:#1B1500;--on-primary:#fff;--mapbg:#EEF1F4;
 --camping:#C2410C;--beaches:#0E7490;--hikes:#4D7C0F;--swim:#4F46E5;--food:#A21CAF;--pinink:#fff;--shadow:0 6px 24px rgba(16,24,32,.18);
 --head:"Plus Jakarta Sans","Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-@media(prefers-color-scheme:dark){:root{--bg:#0D1319;--surface:#151D26;--s2:#1E2833;--ink:#EEF3F8;--muted:#9AA9B8;--line:#2B3744;--primary:#5DA2FF;--accent:#FF7A7F;--on-accent:#0B0D12;--on-primary:#0B0D12;--mapbg:#121A22;
+@media(prefers-color-scheme:dark){:root{--bg:#0D1319;--surface:#151D26;--s2:#1E2833;--ink:#EEF3F8;--muted:#9AA9B8;--line:#2B3744;--primary:#5DA2FF;--accent:#FFD23F;--on-accent:#1B1500;--on-primary:#0B0D12;--mapbg:#121A22;
 --camping:#FB923C;--beaches:#7DD3FC;--hikes:#34D399;--swim:#A5B4FC;--food:#F472B6;--pinink:#0B0D12;--shadow:0 6px 24px rgba(0,0,0,.5)}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;overflow:hidden}
@@ -598,7 +598,7 @@ async function drawRoute(){
     if(map.getSource('route'))map.getSource('route').setData(fc);
     else{map.addSource('route',{type:'geojson',data:fc});
       map.addLayer({id:'route-case',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':8,'line-color':'#fff','line-opacity':.9}});
-      map.addLayer({id:'route',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':4.5,'line-color':['match',['get','d'],0,'#E5484D','#0B5FD6']}});}
+      map.addLayer({id:'route',type:'line',source:'route',layout:{'line-cap':'round','line-join':'round'},paint:{'line-width':4.5,'line-color':['match',['get','d'],0,'#F2A900','#0B5FD6']}});}
   }catch(e){}};
   const apply=()=>{if(map.isStyleLoaded())setd();else map.once('load',setd);};
   apply();
@@ -881,7 +881,7 @@ function sharePicks(){
   const fb=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();ok?done():toast('Could not copy. Select and copy manually.');}catch(e){toast('Could not copy on this browser.');}};
   if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fb);else fb();
 }
-const APP_VERSION='2026-12-18 j';
+const APP_VERSION='2026-12-18 k';
 $('#refbtn').addEventListener('click',async()=>{
   toast('Getting the latest version (you have '+APP_VERSION+')…');
   $('#refbtn').classList.add('spin');
