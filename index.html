@@ -511,7 +511,9 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const G={
  camping:'<path d="M3.5 21 14 3"/><path d="M20.5 21 10 3"/><path d="M15.5 21 12 15l-3.5 6"/><path d="M2 21h20"/>',
  beaches:'<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>',
- hikes:'<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>',
+ hikes:'<circle cx="13" cy="4" r="1.8"/><path d="M13 7.5 11 13l3.5 3 .5 5"/><path d="M11 13 8 20"/><path d="m13 8.5 3.5 2.5"/><path d="M17 9v12"/>',
+ hike:'<circle cx="13" cy="4" r="1.8"/><path d="M13 7.5 11 13l3.5 3 .5 5"/><path d="M11 13 8 20"/><path d="m13 8.5 3.5 2.5"/><path d="M17 9v12"/>',
+ lookout:'<circle cx="7" cy="15" r="3.5"/><circle cx="17" cy="15" r="3.5"/><path d="M10 14h4"/><path d="M5 11.5 7 5h2l1 6"/><path d="M19 11.5 17 5h-2l-1 6"/>',
  filter:'<path d="M3 5h18l-7 8v6l-4 2v-8z"/>',
  swim:'<path d="M12 2.5s6 6.2 6 10.8a6 6 0 0 1-12 0C6 8.7 12 2.5 12 2.5z"/><path d="M9.5 14.5a2.6 2.6 0 0 0 2.5 2"/>',
  freecamp:'<path d="M3.5 21 14 3"/><path d="M20.5 21 10 3"/><path d="M15.5 21 12 15l-3.5 6"/><path d="M2 21h20"/>',
@@ -523,6 +525,9 @@ const ic=(k,cls)=>'<svg class="i'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-h
 const CATS={camping:'Camping',freecamp:'Free camps',beaches:'Beaches',hikes:'Hikes',swim:'Swim holes',food:'Food'};
 const CAT1={camping:'Camp',freecamp:'Free camp',beaches:'Beach',hikes:'Hike',swim:'Swim hole',food:'Food'};
 const byId={};PINS.forEach(p=>{p.cat=(p.tab==='hikes'&&p.kind==='Swim')?'swim':p.tab;byId[p.id]=p;});
+const LOOK={wollomombi:'Lookout',dangars:'Lookout',canobolas:'Lookout',glasshouse:'Lookout','kangaroo-valley':'Scenic stop',bombala:'Wildlife spot'};
+function lab(p){if(LOOK[p.id])return LOOK[p.id];return CAT1[p.cat];}
+function ik(p){if(LOOK[p.id])return 'lookout';return p.cat==='hikes'?'hike':p.cat;}
 const S={mode:'day',layers:{camping:true,freecamp:true,beaches:true,hikes:true,swim:true,food:true},picks:null,view:'browse',detail:null,wx:null,visited:new Set(),active:null,snap:'hidden',sat:false,free:false,q:'',loc:null,fopen:false};
 let map=null,markers={},homeM=null,youM=null;
 /* storage */
@@ -664,7 +669,7 @@ function planUndo(){
 }
 function nearbyHtml(pl,idx){
   if(pl.mode!=='night'||!pl.camp)return'';
-  const c=pl.camp,rows=(pl.nearby||[]).map(n=>{const p=n.p;return'<li class="nr" data-f="'+p.id+'"><b class="nb">'+(idx[p.id]||'')+'</b><div style="flex:1;min-width:0"><div class="nn">'+esc(p.name)+'</div><div class="sub">'+esc(CAT1[p.cat])+' &middot; about '+n.km+' km from camp</div></div><button class="btn" data-d="'+p.id+'">Details</button></li>';}).join('');
+  const c=pl.camp,rows=(pl.nearby||[]).map(n=>{const p=n.p;return'<li class="nr" data-f="'+p.id+'"><b class="nb">'+(idx[p.id]||'')+'</b><div style="flex:1;min-width:0"><div class="nn">'+esc(p.name)+'</div><div class="sub">'+esc(lab(p))+' &middot; about '+n.km+' km from camp</div></div><button class="btn" data-d="'+p.id+'">Details</button></li>';}).join('');
   return'<section class="pday"><h3 class="dh">Around '+esc(c.name.replace(/ \(.*/,''))+'</h3>'+(rows?'<ul class="nl">'+rows+'</ul>':'<div class="sub">Nothing else from your list within about 40 km.</div>')+'</section>';
 }
 function renderPlan(h,b){
@@ -682,10 +687,10 @@ function renderPlan(h,b){
       if(s.k==='start')return'<li class="tr"><span class="tm">'+t+'</span><div class="tb"><b>'+esc(s.text)+'</b></div></li>';
       if(s.k==='home')return'<li class="tr"><span class="tm">'+t+'</span><div class="tb"><b>Home</b></div></li>';
       if(s.k==='note')return'<li class="tr"><span class="tm">'+t+'</span><div class="tb sub">'+esc(s.text)+'</div></li>';
-      const p=s.p,lab=s.label||(s.k==='camp'?'Camp':(p?CAT1[p.cat]:''));
+      const p=s.p,lab=s.label||(s.k==='camp'?'Camp':(p?lab(p):''));
       if(!p)return'<li class="tr"><span class="tm">'+t+'</span><div class="tb stp"><div class="stt"><span class="tag" style="--c:var(--food)">'+ic('food')+esc(s.label||'Meal')+'</span></div><div class="sub">'+esc(s.text)+'</div></div></li>';
       const n=idx[p.id];
-      return'<li class="tr"><span class="tm">'+t+'</span><div class="tb stp" data-id="'+p.id+'"><div class="stt" data-f="'+p.id+'"><b class="nb">'+(n||'')+'</b><div style="flex:1;min-width:0"><h3>'+esc(p.name)+'</h3><div class="meta"><span class="tag" style="--c:var(--'+p.cat+')">'+ic(p.cat)+esc(lab)+'</span>'+(s.dur?'<span>about '+durText(s.dur)+'</span>':'')+'</div></div>'+(s.k==='camp'?'':'<button class="ib rmv" data-rm="'+di+':'+si+'" aria-label="Remove '+esc(p.name)+' from the plan">'+ic('x')+'</button>')+'</div>'+
+      return'<li class="tr"><span class="tm">'+t+'</span><div class="tb stp" data-id="'+p.id+'"><div class="stt" data-f="'+p.id+'"><b class="nb">'+(n||'')+'</b><div style="flex:1;min-width:0"><h3>'+esc(p.name)+'</h3><div class="meta"><span class="tag" style="--c:var(--'+p.cat+')">'+ic(ik(p))+esc(lab)+'</span>'+(s.dur?'<span>about '+durText(s.dur)+'</span>':'')+'</div></div>'+(s.k==='camp'?'':'<button class="ib rmv" data-rm="'+di+':'+si+'" aria-label="Remove '+esc(p.name)+' from the plan">'+ic('x')+'</button>')+'</div>'+
         '<div class="sub">'+esc(shortSum(s.text))+'</div><div class="acts"><button class="btn p" data-d="'+p.id+'">Details</button><a class="btn" target="_blank" rel="noopener" href="'+dirUrl(p)+'">'+ic('nav')+'Directions</a></div></div></li>';
     }).join('');
     return'<section class="pday"><h3 class="dh">'+(d.dow===6?'Saturday':'Sunday')+' &middot; '+esc(d.title)+'</h3>'+(d.day?'<div class="wx">'+dayLine(d.day)+'</div>':'')+'<ol class="tl">'+rows+'</ol></section>';
@@ -717,7 +722,7 @@ function render(){
   syncActive();
 }
 /* browse */
-function hay(p){return [p.name,p.area,p.region,p.kind,p.trip,CATS[p.cat],CAT1[p.cat],p.sum,p.cost,isFree(p)?'free':'',isSwim(p)?'swim swimming':'',(p.do||[]).join(' ')].join(' ').toLowerCase();}
+function hay(p){return [p.name,p.area,p.region,p.kind,p.trip,CATS[p.cat],lab(p),p.sum,p.cost,isFree(p)?'free':'',isSwim(p)?'swim swimming':'',(p.do||[]).join(' ')].join(' ').toLowerCase();}
 function browseList(){
   const toks=S.q.toLowerCase().split(/\s+/).filter(Boolean);
   return PINS.filter(p=>S.layers[p.cat]&&(!S.free||isFree(p))&&toks.every(t=>hay(p).indexOf(t)>=0))
@@ -731,8 +736,8 @@ function card(e,i){
   const vis=S.visited.has(p.id);
   const link=p.site?{u:p.site,l:p.siteLabel||'Official website'}:p.url?{u:p.url,l:p.urlLabel||'Official page'}:null;
   const est=S.wx&&S.wx.source==='est';
-  return '<article class="card" data-id="'+p.id+'"><div class="top" data-f="'+p.id+'"><div class="rank">'+(i+1)+'</div><div style="flex:1;min-width:0"><h3>'+esc(p.name)+'</h3><div class="meta"><span class="tag" style="--c:var(--'+p.cat+')">'+ic(p.cat)+CAT1[p.cat]+'</span><span>'+esc(p.area||p.region||'')+'</span><span>'+(e.mins<5?'':'~')+fmtDur(e.mins)+' drive (approx)</span><span class="score">'+e.score+' match</span></div></div></div>'+
-   '<div class="cthumb" style="--c:var(--'+p.cat+')" data-f="'+p.id+'">'+ic(p.cat)+(p.img?'<img alt="" loading="lazy" referrerpolicy="no-referrer" src="'+esc(p.img)+'" onerror="this.remove()">':'')+'</div>'+
+  return '<article class="card" data-id="'+p.id+'"><div class="top" data-f="'+p.id+'"><div class="rank">'+(i+1)+'</div><div style="flex:1;min-width:0"><h3>'+esc(p.name)+'</h3><div class="meta"><span class="tag" style="--c:var(--'+p.cat+')">'+ic(ik(p))+lab(p)+'</span><span>'+esc(p.area||p.region||'')+'</span><span>'+(e.mins<5?'':'~')+fmtDur(e.mins)+' drive (approx)</span><span class="score">'+e.score+' match</span></div></div></div>'+
+   '<div class="cthumb" style="--c:var(--'+p.cat+')" data-f="'+p.id+'">'+ic(ik(p))+(p.img?'<img alt="" loading="lazy" referrerpolicy="no-referrer" src="'+esc(p.img)+'" onerror="this.remove()">':'')+'</div>'+
    (e.used&&e.used.length?'<div class="wx"><span class="wxl">Forecast used'+(est?' (offline estimate)':'')+'</span>'+e.used.map(d=>'<div>'+dayLine(d)+'</div>').join('')+'</div>':'')+
    '<ul class="why">'+good.map(x=>'<li>'+esc(x[1])+'</li>').join('')+bad.map(x=>'<li class="bad">'+esc(x[1])+'</li>').join('')+'</ul>'+
    '<div class="acts"><button class="btn p" data-d="'+p.id+'">Details</button><button class="btn'+(vis?' on':'')+'" data-v="'+p.id+'">'+(vis?ic('check')+'Visited':'Mark visited')+'</button><a class="btn" target="_blank" rel="noopener" href="'+dirUrl(p)+'">'+ic('nav')+'Directions</a>'+(link?'<a class="btn" target="_blank" rel="noopener" href="'+esc(link.u)+'">'+ic('ext')+esc(link.l)+'</a>':'')+'</div></article>';
@@ -742,12 +747,12 @@ const dirUrl=p=>'https://www.google.com/maps/dir/?api=1&origin='+originQ()+'&des
 function renderDetail(h,b){
   const p=byId[S.detail],e=p.lat!=null?evaluate(p,S.wx,{mode:p.tab==='camping'?'night':'day',visited:S.visited}):null;
   const vis=S.visited.has(p.id);
-  h.innerHTML='<div class="hrow">'+'<button class="ib" id="back" aria-label="Back to '+(S.picks?'picks':'list')+'">'+ic('back')+'</button>'+'<h2>'+esc(p.name)+'</h2><button class="ib" id="closed" aria-label="Close">'+ic('x')+'</button></div><div class="meta" style="margin-top:6px"><span class="tag" style="--c:var(--'+p.cat+')">'+ic(p.cat)+CAT1[p.cat]+'</span><span>'+esc(p.area||p.region||'')+'</span>'+(p.kind&&p.tab!=='camping'?'<span>'+esc(p.kind)+'</span>':'')+(p.cost?'<span>'+(p.cost==='free'?'Free':p.cost==='paid'?'Paid':'Cost unknown')+'</span>':'')+'</div>';
+  h.innerHTML='<div class="hrow">'+'<button class="ib" id="back" aria-label="Back to '+(S.picks?'picks':'list')+'">'+ic('back')+'</button>'+'<h2>'+esc(p.name)+'</h2><button class="ib" id="closed" aria-label="Close">'+ic('x')+'</button></div><div class="meta" style="margin-top:6px"><span class="tag" style="--c:var(--'+p.cat+')">'+ic(ik(p))+lab(p)+'</span><span>'+esc(p.area||p.region||'')+'</span>'+(p.kind&&p.tab!=='camping'?'<span>'+esc(p.kind)+'</span>':'')+(p.cost?'<span>'+(p.cost==='free'?'Free':p.cost==='paid'?'Paid':'Cost unknown')+'</span>':'')+'</div>';
   const facts=p.facts?Object.keys(p.facts):[];
   const days=S.wx&&S.wx.byId[p.id]?S.wx.byId[p.id].days:[];
   const lst=(t,a)=>a&&a.length?'<h3 class="sec">'+t+'</h3><ul class="l">'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'';
   const near=p.near&&typeof p.near==='object'?Object.keys(p.near):[];
-  b.innerHTML='<div class="hero" style="--c:var(--'+p.cat+')">'+ic(p.cat)+(p.img?'<img alt="" referrerpolicy="no-referrer" src="'+esc(p.img)+'" onerror="this.remove()">':'')+'<span>No photo yet</span></div>'+
+  b.innerHTML='<div class="hero" style="--c:var(--'+p.cat+')">'+ic(ik(p))+(p.img?'<img alt="" referrerpolicy="no-referrer" src="'+esc(p.img)+'" onerror="this.remove()">':'')+'<span>No photo yet</span></div>'+
    '<p class="sum">'+esc(p.sum)+'</p>'+
    (e?'<div class="sub">About '+fmtDur(e.mins)+' from '+esc(originName())+' (approx)</div>':'<div class="sub">No coordinates yet, so not scored</div>')+
    (days.length?'<h3 class="sec">This weekend'+(S.wx.source==='est'?' (offline estimate)':'')+'</h3><div class="dwx">'+days.map(d=>'<div>'+dayLine(d)+'</div>').join('')+'</div>':'')+
@@ -806,7 +811,7 @@ function openDetail(id,keep){S.detail=id;S.view='detail';S.active=id;render();sy
 /* markers */
 function mk(p){
   const el=document.createElement('div');el.className='pin';el.style.setProperty('--c','var(--'+p.cat+')');el.setAttribute('role','button');el.setAttribute('aria-label',p.name);el.tabIndex=0;
-  el.innerHTML=ic(p.cat)+'<span class="rk"></span><span class="vis">'+ic('check')+'</span>';
+  el.innerHTML=ic(ik(p))+'<span class="rk"></span><span class="vis">'+ic('check')+'</span>';
   if(S.visited.has(p.id))el.classList.add('visited');
   if(p.cat==='freecamp')el.style.color='#1B1500';
   const act=()=>{if(S.picks&&S.picks.items.some(e=>e.p.id===p.id)&&S.view==='picks'&&false){}openDetail(p.id,false);};
@@ -886,7 +891,7 @@ function sharePicks(){
   const fb=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();ok?done():toast('Could not copy. Select and copy manually.');}catch(e){toast('Could not copy on this browser.');}};
   if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fb);else fb();
 }
-const APP_VERSION='2026-12-18 o';
+const APP_VERSION='2026-12-18 p';
 $('#refbtn').addEventListener('click',async()=>{
   toast('Getting the latest version (you have '+APP_VERSION+')…');
   $('#refbtn').classList.add('spin');
