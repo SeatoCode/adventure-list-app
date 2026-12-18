@@ -412,7 +412,7 @@ function buildDayTrip(ctx,dow,exclude,rng){
   const places=[hero];
   let small=null,dinner=null;
   if(!isFood){
-    small=smallStop(ctx,hero,O,used,wxd,o,rng,45,45);if(small){used.add(small.id);places.push(small);}
+    small=null;for(const r of [15,25,40,60]){small=smallStop(ctx,hero,O,used,wxd,o,rng,r,60);if(small)break;}if(small){used.add(small.id);places.push(small);}
     const base=small||hero,c=foodNear(ctx,base,45,used);
     if(c){c.forEach(x=>{x.det=x.d+pdist(x.p,O)-pdist(base,O);});c.sort((a,b)=>a.det-b.det);dinner=c[Math.floor(rng()*Math.min(3,c.length))].p;places.push(dinner);}
   }
@@ -451,7 +451,7 @@ function buildOvernight(ctx,rngA,rngB){
   const mains=acts.filter(p=>p.cat==='hikes'||p.cat==='swim');
   const A=(mains.length?mains:acts)[Math.floor(rngA()*Math.min(3,(mains.length?mains:acts).length))]||null;
   if(A)used.add(A.id);
-  const smalls=acts.filter(p=>!used.has(p.id)&&A&&pdist(A,p)<=30&&actMinutes(p)<=150);
+  const smallsAll=acts.filter(p=>!used.has(p.id)&&A&&actMinutes(p)<=150);let smalls=[];for(const r of [15,25,40]){smalls=smallsAll.filter(p=>pdist(A,p)<=r);if(smalls.length)break;}smalls.sort((a,b)=>pdist(A,a)-pdist(A,b));
   const B=smalls.find(p=>p.cat==='beaches'||p.cat==='swim')||smalls[0]||null;
   if(B)used.add(B.id);
   const fc=foodNear(ctx,camp,30,used);
@@ -881,7 +881,7 @@ function sharePicks(){
   const fb=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();ok?done():toast('Could not copy. Select and copy manually.');}catch(e){toast('Could not copy on this browser.');}};
   if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fb);else fb();
 }
-const APP_VERSION='2026-12-18 i';
+const APP_VERSION='2026-12-18 j';
 $('#refbtn').addEventListener('click',async()=>{
   toast('Getting the latest version (you have '+APP_VERSION+')…');
   $('#refbtn').classList.add('spin');
