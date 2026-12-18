@@ -117,6 +117,7 @@ ul.why li.bad::before{content:"!";background:color-mix(in srgb,var(--accent) 18%
 .btn svg{width:17px;height:17px}
 .whynot{border:1.5px dashed var(--line);border-radius:16px;padding:12px 14px;margin:12px 0;font-size:14px;color:var(--muted)}
 .whynot b{color:var(--ink);font-family:var(--head)}
+.nl{list-style:none;margin:6px 0 0;padding:0}.nr{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}.nn{font:700 14.5px var(--head)}
 .pday{margin:14px 0 6px}.dh{margin:0 0 6px;font:800 16px var(--head)}
 .tl{list-style:none;margin:6px 0 0;padding:0}.tr{display:flex;gap:10px;padding:0 0 10px}.tm{flex:0 0 58px;font:700 12.5px var(--head);color:var(--muted);padding-top:2px;text-align:right}
 .tb{flex:1;min-width:0;font-size:14px;border-left:2px solid var(--line);padding-left:12px}.tr.drv .tb{color:var(--muted);font-size:12.5px;font-style:italic}
@@ -392,47 +393,36 @@ function foodNear(ctx,pt,km,skip){
 function pickFood(cands,rng){if(!cands)return null;const t=cands.slice(0,3);return t[Math.floor(rng()*t.length)].p;}
 /* build one day trip from the origin */
 function buildDayTrip(ctx,dow,exclude,rng){
-  const O=ctx.origin,wxd=wxForDay(ctx.wx,dow);
+  const O=ctx.origin,wxd=wxForDay(ctx.wx,dow),on=ctx.originName||'Camden';
   const o={mode:'day',layers:ctx.layers,visited:ctx.visited,free:ctx.free};
   let pool=ctx.pins.filter(p=>allowedPin(ctx,p)&&p.tab!=='camping'&&!exclude.has(p.id));
   const actPool=pool.filter(p=>p.tab!=='food');
   if(actPool.length)pool=actPool;
   const ranked=pool.map(p=>evaluate(p,wxd,o)).filter(e=>!e.excluded).sort((a,b)=>b.score-a.score||a.mins-b.mins);
   if(!ranked.length)return null;
-  const heroE=pickWeighted(ranked,rng),hero=heroE.p,used=new Set([hero.id].concat([...exclude]));
-  const stops=[],places=[hero];let clock=450,pos=O;
-  stops.push({k:'start',time:clock,text:'Leave '+(ctx.originName||'Camden')});
+  const heroE=pickWeighted(ranked,rng),hero=heroE.p,isFood=hero.tab==='food';
+  const stops=[],places=[hero];let clock=isFood?600:540,pos=O;
+  if(!isFood){const dEst=foodNear(ctx,hero,45,new Set([hero.id]));const dd0=dEst?roadMin(Math.min.apply(null,dEst.map(x=>x.d))):20;clock=Math.max(450,Math.min(600,990-actMinutes(hero)-roadMin(pdist(O,hero))-dd0));clock=Math.round(clock/30)*30;}
+  stops.push({k:'start',time:clock,text:'Leave '+on});
   const d1=pdist(pos,hero);stops.push({k:'drive',time:clock,mins:roadMin(d1),km:roadKm(d1),to:hero.name});clock+=roadMin(d1);pos=hero;
-  const dur=hero.tab==='food'?75:actMinutes(hero);
-  stops.push({k:hero.tab==='food'?'meal':'act',label:hero.tab==='food'?'Meal':null,p:hero,time:clock,dur,text:whatText(hero)});clock+=dur;
-  let lunch=null;
-  if(hero.tab!=='food'){
-    const lc=foodNear(ctx,hero,35,used);lunch=pickFood(lc,rng);
-    if(lunch){used.add(lunch.id);places.push(lunch);const dl=pdist(pos,lunch);if(roadMin(dl)>=5){stops.push({k:'drive',time:clock,mins:roadMin(dl),km:roadKm(dl),to:lunch.name});clock+=roadMin(dl);}
-      clock=Math.max(clock,720);stops.push({k:'meal',label:'Lunch',p:lunch,time:clock,dur:70,text:lunch.sum});clock+=70;pos=lunch;}
-    else{clock=Math.max(clock,720);stops.push({k:'meal',label:'Lunch',p:null,time:clock,dur:45,text:'Packed lunch or a local cafe. Nothing from your list within 35 km of '+hero.name+'.'});clock+=45;}
-    /* afternoon stop */
-    const warm=wxd&&dayWeather(wxd,hero,dow)&&dayWeather(wxd,hero,dow).tmax>=26;
-    const near=ctx.pins.filter(p=>allowedPin(ctx,p)&&p.tab!=='food'&&p.tab!=='camping'&&!used.has(p.id)&&!exclude.has(p.id)&&pdist(pos,p)<=45&&(pdist(pos,p)+pdist(p,O)-pdist(pos,O))<=25)
-      .map(p=>{const e=evaluate(p,wxd,o);return{p,e,d:pdist(pos,p),sc:(e.excluded?-99:e.score)-pdist(pos,p)*0.6+(warm&&(p.cat==='beaches'||p.cat==='swim')?8:0)};}).filter(x=>x.sc>-50).sort((a,b)=>b.sc-a.sc);
-    const cand=near[0];
-    if(cand){
-      const dd=roadMin(cand.d),dur2=Math.min(actMinutes(cand.p),150);
-      const homeLeg=roadMin(pdist(cand.p,O));
-      if(clock+dd+dur2+homeLeg<=1050){
-        if(dd>=5)stops.push({k:'drive',time:clock,mins:dd,km:roadKm(cand.d),to:cand.p.name});clock+=dd;
-        stops.push({k:'act',p:cand.p,time:clock,dur:dur2,text:whatText(cand.p)});clock+=dur2;used.add(cand.p.id);places.push(cand.p);pos=cand.p;
-      }
-    }
-  }
-  const dh=pdist(pos,O);stops.push({k:'drive',time:clock,mins:roadMin(dh),km:roadKm(dh),to:ctx.originName||'Camden',home:true});clock+=roadMin(dh);
-  stops.push({k:'home',time:clock,text:'Home'});
+  const dur=isFood?90:actMinutes(hero);
+  stops.push({k:isFood?'meal':'act',label:isFood?'Dinner':null,p:hero,time:clock,dur,text:whatText(hero)});clock+=dur;
   let dinner=null;
-  const dc=foodNear(ctx,O,30,used);
-  if(dc&&clock<=1110&&(hero.tab!=='food')){dinner=pickFood(dc,rng);
-    if(dinner){const dd2=pdist(O,dinner);const st=Math.max(clock+10,1080);stops.push({k:'meal',label:'Dinner near home',p:dinner,time:st,dur:90,text:dinner.sum+(roadMin(dd2)>=5?' ('+roadKm(dd2)+' km from '+(ctx.originName||'Camden')+')':'')});places.push(dinner);used.add(dinner.id);}}
-  const route={origin:O,dest:O,via:places.filter(p=>p!==dinner),extra:dinner};
-  return{dow,type:'day',hero,title:hero.name.replace(/ \(.*/,''),day:dayWeather(ctx.wx,hero,dow),stops,places,route,ids:places.map(p=>p.id),score:heroE.score};
+  if(!isFood){
+    const c=foodNear(ctx,hero,45,new Set([hero.id].concat([...exclude])));
+    if(c){c.forEach(x=>{x.det=x.d+pdist(x.p,O)-pdist(hero,O);});c.sort((a,b)=>a.det-b.det);dinner=c.slice(0,3)[Math.floor(rng()*Math.min(3,c.length))].p;}
+    if(dinner){const dd=pdist(pos,dinner),dm=roadMin(dd);
+      if(990-dm-clock>=75){stops.push({k:'note',time:clock,text:'Spare time: take it slow, look around, or have a coffee nearby.'});}
+      clock=Math.max(clock,990-dm);
+      if(dm>=5){stops.push({k:'drive',time:clock,mins:dm,km:roadKm(dd),to:dinner.name});clock+=dm;}
+      clock=Math.max(clock,990);stops.push({k:'meal',label:'Dinner',p:dinner,time:clock,dur:90,text:dinner.sum});clock+=90;places.push(dinner);pos=dinner;}
+    else{clock=Math.max(clock,990);stops.push({k:'meal',label:'Dinner',p:null,time:clock,dur:60,text:'Nothing from your list within 45 km of '+hero.name+'. Local cafe or pub on the way home.'});clock+=60;}
+  }
+  const dh=pdist(pos,O);stops.push({k:'drive',time:clock,mins:roadMin(dh),km:roadKm(dh),to:on,home:true});clock+=roadMin(dh);
+  stops.push({k:'home',time:clock,text:'Home'});
+  stops.splice(1,0,{k:'note',time:stops[0].time,text:'Pack lunch and water for the day.'});
+  stops[1].time=stops[0].time;
+  return{dow,type:'day',hero,title:hero.name.replace(/ \(.*/,''),day:dayWeather(ctx.wx,hero,dow),stops,places,route:{origin:O,dest:O,via:places},ids:places.map(p=>p.id),score:heroE.score};
 }
 /* overnight trip: camp + Saturday + Sunday */
 function buildOvernight(ctx,rngA,rngB){
@@ -474,13 +464,16 @@ function buildOvernight(ctx,rngA,rngB){
   const dh=pdist(pos,O);sun.push({k:'drive',time:clock,mins:roadMin(dh),km:roadKm(dh),to:ctx.originName||'Camden',home:true});clock+=roadMin(dh);
   sun.push({k:'home',time:clock,text:'Home'});
   const dSat=dayWeather(ctx.wx,camp,6),dSun=dayWeather(ctx.wx,camp,0);
-  return[
+  const near=[];const seenN=new Set([camp.id]);acts.concat(ctx.pins.filter(p=>allowedPin(ctx,p)&&p.tab==='food'&&pdist(camp,p)<=40)).forEach(p=>{if(seenN.has(p.id))return;seenN.add(p.id);near.push({p:p,km:Math.round(pdist(camp,p))});});
+  near.sort((a,b)=>a.km-b.km);const nearby=near.slice(0,8);
+  const res=[
    {dow:6,type:'night',hero:camp,title:camp.name.replace(/ \(.*/,''),day:dSat,stops:sat,places:satPlaces,route:{origin:O,dest:camp,via:satPlaces.filter(p=>p!==camp)},ids:satPlaces.map(p=>p.id)},
    {dow:0,type:'night',hero:camp,title:'Camp to home',day:dSun,stops:sun,places:sunPlaces,route:{origin:camp,dest:O,via:sunPlaces},ids:sunPlaces.map(p=>p.id)}];
+  res.nearby=nearby;res.camp=camp;return res;
 }
 function buildWeekend(ctx,seeds){
   const r0=mulberry32(seeds[0]),r1=mulberry32(seeds[1]);
-  if(ctx.mode==='night'){const d=buildOvernight(ctx,r0,r1);return d?{days:d,mode:'night'}:{days:[],mode:'night'};}
+  if(ctx.mode==='night'){const d=buildOvernight(ctx,r0,r1);return d?{days:d,mode:'night',camp:d.camp,nearby:d.nearby}:{days:[],mode:'night'};}
   const sat=buildDayTrip(ctx,6,new Set(),r0),sun=buildDayTrip(ctx,0,new Set(),r1);
   const best=!sat?sun:!sun?sat:(sun.score>sat.score+1?sun:sat);
   return{days:best?[best]:[],mode:'day'};
@@ -564,6 +557,7 @@ function recompute(reroll){
   plan.seeds=seeds;
   const seen=new Set(),items=[];
   plan.days.forEach(d=>d.places.forEach(p=>{if(!seen.has(p.id)){seen.add(p.id);items.push({p:p});}}));
+  (plan.nearby||[]).forEach(n=>{if(!seen.has(n.p.id)){seen.add(n.p.id);items.push({p:n.p});}});
   S.picks={plan:plan,items:items,count:PINS.filter(p=>p.lat!=null).length};
   S.view='picks';S.active=null;S.detail=null;
   refreshMarkers();render();drawRoute();
@@ -603,11 +597,16 @@ async function drawRoute(){
 }
 function durText(m){if(m<=0)return'';const h=Math.floor(m/60),mm=m%60;return(h?h+'h':'')+(h&&mm?' ':'')+(mm?mm+'m':'');}
 function shortSum(t){t=String(t||'');return t.length>150?t.slice(0,147).replace(/\s+\S*$/,'')+'...':t;}
+function nearbyHtml(pl,idx){
+  if(pl.mode!=='night'||!pl.camp)return'';
+  const c=pl.camp,rows=(pl.nearby||[]).map(n=>{const p=n.p;return'<li class="nr" data-f="'+p.id+'"><b class="nb">'+(idx[p.id]||'')+'</b><div style="flex:1;min-width:0"><div class="nn">'+esc(p.name)+'</div><div class="sub">'+esc(CAT1[p.cat])+' &middot; about '+n.km+' km from camp</div></div><button class="btn" data-d="'+p.id+'">Details</button></li>';}).join('');
+  return'<section class="pday"><h3 class="dh">Around '+esc(c.name.replace(/ \(.*/,''))+'</h3>'+(rows?'<ul class="nl">'+rows+'</ul>':'<div class="sub">Nothing else from your list within about 40 km.</div>')+'</section>';
+}
 function renderPlan(h,b){
   const pl=S.picks.plan,idx={};S.picks.items.forEach((e,i)=>idx[e.p.id]=i+1);
   const night=pl.mode==='night';
   h.innerHTML='<div class="hrow"><h2>Your weekend</h2><button class="btn a" id="reroll" aria-label="Plan a different weekend">'+ic('shuffle')+'Re-plan</button>'+(pl.days.length?'<button class="ib" id="sharep" aria-label="Copy plan to share">'+ic('share')+'</button>':'')+'<button class="ib" id="closep" aria-label="Back to browse">'+ic('x')+'</button></div>'+
-   '<div class="sub">'+(night?'Overnight camp, Saturday night':'One day trip, '+(pl.days.length&&pl.days[0].dow===0?'Sunday':'Saturday')+' looks best')+', from and back to '+esc(originName()==='your location'?'your location':'Camden')+(S.free?' &middot; free only':'')+'</div>'+
+   '<div class="sub">'+(night?'Overnight camp, Saturday night':'One location and a dinner, '+(pl.days.length&&pl.days[0].dow===0?'Sunday':'Saturday')+' looks best')+', from and back to '+esc(originName()==='your location'?'your location':'Camden')+(S.free?' &middot; free only':'')+'</div>'+
    (pl.days.length?'<div class="minis">'+S.picks.items.map((e,i)=>'<button data-f="'+e.p.id+'"><b>'+(i+1)+'</b>'+esc(e.p.name.replace(/ \(.*/,'').slice(0,22))+'</button>').join('')+'</div>':'');
   if(!pl.days.length){b.innerHTML='<div class="empty">'+(night?'No campsite fits. Turn Camping back on in the filter, or try Day trip.':'Nothing fits for a day trip. Check the filter and Free only. Campsites only appear in Overnight mode.')+'</div>'+wxNote();syncActive();return;}
   b.innerHTML=pl.days.map((d,di)=>{
@@ -624,8 +623,8 @@ function renderPlan(h,b){
         '<div class="sub">'+esc(shortSum(s.text))+'</div><div class="acts"><button class="btn p" data-d="'+p.id+'">Details</button><a class="btn" target="_blank" rel="noopener" href="'+dirUrl(p)+'">'+ic('nav')+'Directions</a></div></div></li>';
     }).join('');
     return'<section class="pday"><h3 class="dh">'+(d.dow===6?'Saturday':'Sunday')+' &middot; '+esc(d.title)+'</h3>'+(d.day?'<div class="wx">'+dayLine(d.day)+'</div>':'')+'<ol class="tl">'+rows+'</ol></section>';
-  }).join('')+'<button class="btn sharebtn" id="sharep2">'+ic('share')+'Copy plan to share</button>'+
-   '<div class="note">Times are a guide. The map line follows roads (OpenStreetMap routing) but drive times are approximate (straight-line x1.35 at 70 km/h), and activity lengths are estimates unless your list gave a time. Opening hours and bookings are not checked, so check before you go. Lunch uses places from your list only.</div>'+wxNote();
+  }).join('')+nearbyHtml(pl,idx)+'<button class="btn sharebtn" id="sharep2">'+ic('share')+'Copy plan to share</button>'+
+   '<div class="note">Times are a guide. The map line follows roads (OpenStreetMap routing) but drive times are approximate (straight-line x1.35 at 70 km/h), and activity lengths are estimates unless your list gave a time. Opening hours and bookings are not checked, so check before you go. Food stops use places from your list only.</div>'+wxNote();
   syncActive();
 }
 function fitPicks(){
@@ -818,7 +817,7 @@ function sharePicks(){
   const fb=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();ok?done():toast('Could not copy. Select and copy manually.');}catch(e){toast('Could not copy on this browser.');}};
   if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fb);else fb();
 }
-const APP_VERSION='2026-12-18 f';
+const APP_VERSION='2026-12-18 g';
 $('#refbtn').addEventListener('click',async()=>{
   toast('Getting the latest version (you have '+APP_VERSION+')…');
   $('#refbtn').classList.add('spin');
