@@ -395,8 +395,9 @@ function foodNear(ctx,pt,km,skip){
 }
 function pickFood(cands,rng){if(!cands)return null;const t=cands.slice(0,3);return t[Math.floor(rng()*t.length)].p;}
 /* build one day trip from the origin */
+function isQuick(p){return p.cat==='beaches'||p.cat==='swim'||p.kind==='Landmark';}
 function smallStop(ctx,from,O,used,wxd,o,rng,radius,maxExtra){
-  const c=ctx.pins.filter(p=>allowedPin(ctx,p)&&p.tab!=='food'&&p.tab!=='camping'&&!used.has(p.id)&&pdist(from,p)<=radius&&(pdist(from,p)+pdist(p,O)-pdist(from,O))<=maxExtra)
+  const c=ctx.pins.filter(p=>allowedPin(ctx,p)&&isQuick(p)&&!used.has(p.id)&&pdist(from,p)<=radius&&(pdist(from,p)+pdist(p,O)-pdist(from,O))<=maxExtra)
     .map(p=>{const e=evaluate(p,wxd,o);const warm=(p.cat==='beaches'||p.cat==='swim')?6:0;const long=actMinutes(p)>150?-8:0;return{p,sc:(e.excluded?-99:e.score)+warm+long-pdist(from,p)*0.4};}).filter(x=>x.sc>-60).sort((a,b)=>b.sc-a.sc);
   if(!c.length)return null;return c[Math.floor(rng()*Math.min(2,c.length))].p;
 }
@@ -454,7 +455,7 @@ function buildOvernight(ctx,rngA,rngB){
   const A=(mains.length?mains:acts)[Math.floor(rngA()*Math.min(3,(mains.length?mains:acts).length))]||null;
   if(A)used.add(A.id);
   const smallsAll=acts.filter(p=>!used.has(p.id)&&A&&actMinutes(p)<=150);let smalls=[];for(const r of [15,25,40]){smalls=smallsAll.filter(p=>pdist(A,p)<=r);if(smalls.length)break;}smalls.sort((a,b)=>pdist(A,a)-pdist(A,b));
-  const B=smalls.find(p=>p.cat==='beaches'||p.cat==='swim')||smalls[0]||null;
+  const B=smalls.find(isQuick)||null;
   if(B)used.add(B.id);
   const fc=foodNear(ctx,camp,30,used);
   const dinner=fc?fc[Math.floor(rngA()*Math.min(2,fc.length))].p:null;
@@ -885,7 +886,7 @@ function sharePicks(){
   const fb=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();ok?done():toast('Could not copy. Select and copy manually.');}catch(e){toast('Could not copy on this browser.');}};
   if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fb);else fb();
 }
-const APP_VERSION='2026-12-18 n';
+const APP_VERSION='2026-12-18 o';
 $('#refbtn').addEventListener('click',async()=>{
   toast('Getting the latest version (you have '+APP_VERSION+')…');
   $('#refbtn').classList.add('spin');
