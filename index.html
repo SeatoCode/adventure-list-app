@@ -392,6 +392,12 @@ function foodNear(ctx,pt,km,skip){
 }
 function pickFood(cands,rng){if(!cands)return null;const t=cands.slice(0,3);return t[Math.floor(rng()*t.length)].p;}
 /* build one day trip from the origin */
+function smallStop(ctx,from,O,used,wxd,o,rng,radius,maxExtra){
+  const c=ctx.pins.filter(p=>allowedPin(ctx,p)&&p.tab!=='food'&&p.tab!=='camping'&&!used.has(p.id)&&pdist(from,p)<=radius&&(pdist(from,p)+pdist(p,O)-pdist(from,O))<=maxExtra)
+    .map(p=>{const e=evaluate(p,wxd,o);const warm=(p.cat==='beaches'||p.cat==='swim')?6:0;const long=actMinutes(p)>150?-8:0;return{p,sc:(e.excluded?-99:e.score)+warm+long-pdist(from,p)*0.4};}).filter(x=>x.sc>-60).sort((a,b)=>b.sc-a.sc);
+  if(!c.length)return null;return c[Math.floor(rng()*Math.min(2,c.length))].p;
+}
+function smallMin(p){return Math.min(actMinutes(p),p.cat==='hikes'&&p.kind!=='Landmark'?90:75);}
 function buildDayTrip(ctx,dow,exclude,rng){
   const O=ctx.origin,wxd=wxForDay(ctx.wx,dow),on=ctx.originName||'Camden';
   const o={mode:'day',layers:ctx.layers,visited:ctx.visited,free:ctx.free};
@@ -401,32 +407,38 @@ function buildDayTrip(ctx,dow,exclude,rng){
   const ranked=pool.map(p=>evaluate(p,wxd,o)).filter(e=>!e.excluded).sort((a,b)=>b.score-a.score||a.mins-b.mins);
   if(!ranked.length)return null;
   const heroE=pickWeighted(ranked,rng),hero=heroE.p,isFood=hero.tab==='food';
-  const stops=[],places=[hero];let clock=isFood?600:540,pos=O;
-  if(!isFood){const dEst=foodNear(ctx,hero,45,new Set([hero.id]));const dd0=dEst?roadMin(Math.min.apply(null,dEst.map(x=>x.d))):20;clock=Math.max(450,Math.min(600,990-actMinutes(hero)-roadMin(pdist(O,hero))-dd0));clock=Math.round(clock/30)*30;}
-  stops.push({k:'start',time:clock,text:'Leave '+on});
-  const d1=pdist(pos,hero);stops.push({k:'drive',time:clock,mins:roadMin(d1),km:roadKm(d1),to:hero.name});clock+=roadMin(d1);pos=hero;
-  const dur=isFood?90:actMinutes(hero);
-  stops.push({k:isFood?'meal':'act',label:isFood?'Dinner':null,p:hero,time:clock,dur,text:whatText(hero)});clock+=dur;
-  let dinner=null;
+  const used=new Set([hero.id].concat([...exclude]));
+  const places=[hero];
+  let small=null,dinner=null;
   if(!isFood){
-    const c=foodNear(ctx,hero,45,new Set([hero.id].concat([...exclude])));
-    if(c){c.forEach(x=>{x.det=x.d+pdist(x.p,O)-pdist(hero,O);});c.sort((a,b)=>a.det-b.det);dinner=c.slice(0,3)[Math.floor(rng()*Math.min(3,c.length))].p;}
-    if(dinner){const dd=pdist(pos,dinner),dm=roadMin(dd);
-      if(990-dm-clock>=75){stops.push({k:'note',time:clock,text:'Spare time: take it slow, look around, or have a coffee nearby.'});}
-      clock=Math.max(clock,990-dm);
-      if(dm>=5){stops.push({k:'drive',time:clock,mins:dm,km:roadKm(dd),to:dinner.name});clock+=dm;}
-      clock=Math.max(clock,990);stops.push({k:'meal',label:'Dinner',p:dinner,time:clock,dur:90,text:dinner.sum});clock+=90;places.push(dinner);pos=dinner;}
-    else{clock=Math.max(clock,990);stops.push({k:'meal',label:'Dinner',p:null,time:clock,dur:60,text:'Nothing from your list within 45 km of '+hero.name+'. Local cafe or pub on the way home.'});clock+=60;}
+    small=smallStop(ctx,hero,O,used,wxd,o,rng,45,45);if(small){used.add(small.id);places.push(small);}
+    const base=small||hero,c=foodNear(ctx,base,45,used);
+    if(c){c.forEach(x=>{x.det=x.d+pdist(x.p,O)-pdist(base,O);});c.sort((a,b)=>a.det-b.det);dinner=c[Math.floor(rng()*Math.min(3,c.length))].p;places.push(dinner);}
   }
+  /* timing, working backwards so the day is not rushed or empty */
+  const seq=[O].concat(places);let drive=0;for(let i=1;i<seq.length;i++)drive+=roadMin(pdist(seq[i-1],seq[i]));
+  const heroDur=isFood?90:actMinutes(hero),smallDur=small?smallMin(small):0,dinDur=(dinner||isFood)?90:0;
+  let clock=Math.round(Math.max(450,Math.min(600,1050-drive-heroDur-smallDur-dinDur-(dinner?0:0)))/30)*30;
+  const stops=[];let pos=O;
+  stops.push({k:'start',time:clock,text:'Leave '+on});
+  if(!isFood)stops.push({k:'note',time:clock,text:'Pack lunch and water for the day.'});
+  const go=(p)=>{const d=pdist(pos,p),m=roadMin(d);stops.push({k:'drive',time:clock,mins:m,km:roadKm(d),to:p.name});clock+=m;pos=p;};
+  go(hero);
+  stops.push({k:isFood?'meal':'act',label:isFood?'Dinner':null,p:hero,time:clock,dur:heroDur,text:whatText(hero)});clock+=heroDur;
+  if(small){go(small);stops.push({k:'act',label:'Quick stop',p:small,time:clock,dur:smallDur,text:whatText(small)});clock+=smallDur;}
+  if(dinner){
+    const m=roadMin(pdist(pos,dinner));
+    if(990-m-clock>=75)stops.push({k:'note',time:clock,text:'Spare time: take it slow, look around, or have a coffee nearby.'});
+    clock=Math.max(clock,990-m);go(dinner);clock=Math.max(clock,990);
+    stops.push({k:'meal',label:'Dinner',p:dinner,time:clock,dur:90,text:dinner.sum});clock+=90;
+  }else if(!isFood){stops.push({k:'note',time:clock,text:'Nothing from your list near here for dinner. Find a local cafe or pub on the way home.'});}
   const dh=pdist(pos,O);stops.push({k:'drive',time:clock,mins:roadMin(dh),km:roadKm(dh),to:on,home:true});clock+=roadMin(dh);
   stops.push({k:'home',time:clock,text:'Home'});
-  stops.splice(1,0,{k:'note',time:stops[0].time,text:'Pack lunch and water for the day.'});
-  stops[1].time=stops[0].time;
   return{dow,type:'day',hero,title:hero.name.replace(/ \(.*/,''),day:dayWeather(ctx.wx,hero,dow),stops,places,route:{origin:O,dest:O,via:places},ids:places.map(p=>p.id),score:heroE.score};
 }
-/* overnight trip: camp + Saturday + Sunday */
+/* overnight: one camp, a main thing, a small thing and dinner on Saturday; an easy Sunday */
 function buildOvernight(ctx,rngA,rngB){
-  const O=ctx.origin,o={mode:'night',layers:ctx.layers,visited:ctx.visited,free:ctx.free};
+  const O=ctx.origin,on=ctx.originName||'Camden',o={mode:'night',layers:ctx.layers,visited:ctx.visited,free:ctx.free};
   const camps=ctx.pins.filter(p=>allowedPin(ctx,p)&&p.tab==='camping');
   const ranked=camps.map(p=>evaluate(p,ctx.wx,o)).filter(e=>!e.excluded).sort((a,b)=>b.score-a.score||a.mins-b.mins);
   if(!ranked.length)return null;
@@ -435,41 +447,46 @@ function buildOvernight(ctx,rngA,rngB){
   const extra=ctx.pins.filter(p=>allowedPin(ctx,p)&&p.tab!=='food'&&p.tab!=='camping'&&nb.indexOf(p)<0&&pdist(camp,p)<=35).sort((a,b)=>pdist(camp,a)-pdist(camp,b));
   const acts=nb.concat(extra).filter(p=>p!==camp);
   const used=new Set([camp.id]);
-  /* Saturday */
-  const sat=[],satPlaces=[];let clock=450,pos=O;
-  sat.push({k:'start',time:clock,text:'Leave '+(ctx.originName||'Camden')});
-  const A=acts.length?acts[Math.floor(rngA()*Math.min(acts.length,3))]:null;
-  if(A){used.add(A.id);const d=pdist(pos,A);sat.push({k:'drive',time:clock,mins:roadMin(d),km:roadKm(d),to:A.name});clock+=roadMin(d);
-    const dur=Math.min(actMinutes(A),180);sat.push({k:'act',p:A,time:clock,dur,text:whatText(A)});clock+=dur;pos=A;satPlaces.push(A);}
-  const lc=foodNear(ctx,pos===O?camp:pos,35,used),lunch=pickFood(lc,rngA);
-  if(lunch){used.add(lunch.id);const d=pdist(pos,lunch);if(roadMin(d)>=5){sat.push({k:'drive',time:clock,mins:roadMin(d),km:roadKm(d),to:lunch.name});clock+=roadMin(d);}
-    clock=Math.max(clock,720);sat.push({k:'meal',label:'Lunch',p:lunch,time:clock,dur:70,text:lunch.sum});clock+=70;pos=lunch;satPlaces.push(lunch);}
-  else{clock=Math.max(clock,720);sat.push({k:'meal',label:'Lunch',p:null,time:clock,dur:45,text:'Packed lunch or a local cafe. Nothing from your list within 35 km.'});clock+=45;}
-  const dc=pdist(pos,camp);sat.push({k:'drive',time:clock,mins:roadMin(dc),km:roadKm(dc),to:camp.name});clock+=roadMin(dc);
-  sat.push({k:'camp',p:camp,time:Math.max(clock,810),dur:0,text:'Set up camp. '+(camp.cost==='free'?'Free campsite':camp.cost==='paid'?'Paid camping: book ahead':'Check fees and booking before you go')+'.'});
+  const mains=acts.filter(p=>p.cat==='hikes'||p.cat==='swim');
+  const A=(mains.length?mains:acts)[Math.floor(rngA()*Math.min(3,(mains.length?mains:acts).length))]||null;
+  if(A)used.add(A.id);
+  const smalls=acts.filter(p=>!used.has(p.id)&&A&&pdist(A,p)<=30&&actMinutes(p)<=150);
+  const B=smalls.find(p=>p.cat==='beaches'||p.cat==='swim')||smalls[0]||null;
+  if(B)used.add(B.id);
+  const fc=foodNear(ctx,camp,30,used);
+  const dinner=fc?fc[Math.floor(rngA()*Math.min(2,fc.length))].p:null;
+  if(dinner)used.add(dinner.id);
+  const sat=[],satPlaces=[];let pos=O;
+  const chain=[A,B].filter(Boolean);
+  const legs=[O].concat(chain,dinner?[dinner]:[],[camp]);let drive=0;for(let i=1;i<legs.length;i++)drive+=roadMin(pdist(legs[i-1],legs[i]));
+  const total=drive+(A?Math.min(actMinutes(A),150):0)+(B?smallMin(B):0)+(dinner?90:0);
+  let clock=Math.round(Math.max(480,Math.min(600,1140-total))/30)*30;
+  sat.push({k:'start',time:clock,text:'Leave '+on});
+  sat.push({k:'note',time:clock,text:'Pack lunch and water for the day.'});
+  const go=(p)=>{const d=pdist(pos,p),m=roadMin(d);if(m>=3)sat.push({k:'drive',time:clock,mins:m,km:roadKm(d),to:p.name});clock+=m;pos=p;};
+  if(A){go(A);const dur=Math.min(actMinutes(A),150);sat.push({k:'act',p:A,time:clock,dur,text:whatText(A)});clock+=dur;satPlaces.push(A);}
+  if(B){go(B);const dur=smallMin(B);sat.push({k:'act',label:'Quick stop',p:B,time:clock,dur,text:whatText(B)});clock+=dur;satPlaces.push(B);}
+  if(dinner){go(dinner);clock=Math.max(clock,1050);sat.push({k:'meal',label:'Dinner',p:dinner,time:clock,dur:90,text:dinner.sum});clock+=90;satPlaces.push(dinner);}
+  go(camp);
+  sat.push({k:'camp',p:camp,time:clock,dur:0,text:'Set up camp. '+(camp.cost==='free'?'Free campsite':camp.cost==='paid'?'Paid camping: book ahead':'Check fees and booking before you go')+'.'});
   satPlaces.push(camp);
-  const campEnd=Math.max(clock,810);
-  sat.push({k:'note',time:Math.max(campEnd+60,1020),text:'Camp dinner and a fire if it is allowed (check for fire bans). Bring all food and water.'});
-  /* Sunday */
-  const sun=[],sunPlaces=[];clock=480;pos=camp;
-  sun.push({k:'start',time:clock-60,text:'Breakfast and pack up at camp'});
-  const rest=acts.filter(p=>!used.has(p.id));
-  const B=rest.length?rest[Math.floor(rngB()*Math.min(rest.length,3))]:null;
-  if(B){used.add(B.id);const d=pdist(pos,B);const dm=roadMin(d);if(dm>=5)sun.push({k:'drive',time:clock,mins:dm,km:roadKm(d),to:B.name});clock+=dm;
-    const dur=Math.min(actMinutes(B),150);sun.push({k:'act',p:B,time:clock,dur,text:whatText(B)});clock+=dur;pos=B;sunPlaces.push(B);}
-  const lc2=foodNear(ctx,pos,35,used),lunch2=pickFood(lc2,rngB);
-  if(lunch2){used.add(lunch2.id);const d=pdist(pos,lunch2);if(roadMin(d)>=5){sun.push({k:'drive',time:clock,mins:roadMin(d),km:roadKm(d),to:lunch2.name});clock+=roadMin(d);}
-    clock=Math.max(clock,720);sun.push({k:'meal',label:'Lunch',p:lunch2,time:clock,dur:70,text:lunch2.sum});clock+=70;pos=lunch2;sunPlaces.push(lunch2);}
-  else{clock=Math.max(clock,690);sun.push({k:'meal',label:'Lunch',p:null,time:clock,dur:45,text:'Packed lunch or a local cafe. Nothing from your list within 35 km.'});clock+=45;}
-  const dh=pdist(pos,O);sun.push({k:'drive',time:clock,mins:roadMin(dh),km:roadKm(dh),to:ctx.originName||'Camden',home:true});clock+=roadMin(dh);
-  sun.push({k:'home',time:clock,text:'Home'});
+  if(!dinner)sat.push({k:'note',time:Math.max(clock+60,1080),text:'Camp dinner and a fire if it is allowed (check for fire bans). Bring all food and water.'});
+  /* Sunday: easy */
+  const sun=[],sunPlaces=[];let clk=480;pos=camp;
+  sun.push({k:'start',time:clk,text:'Breakfast and pack up at camp'});
+  const rest=acts.filter(p=>!used.has(p.id)&&actMinutes(p)<=150);
+  const C=rest.length?rest[Math.floor(rngB()*Math.min(3,rest.length))]:null;
+  if(C){const d=pdist(pos,C),m=roadMin(d);if(m>=3)sun.push({k:'drive',time:clk,mins:m,km:roadKm(d),to:C.name});clk+=m;const dur=smallMin(C);sun.push({k:'act',label:'Easy morning',p:C,time:clk,dur,text:whatText(C)});clk+=dur;pos=C;sunPlaces.push(C);}
+  const dh=pdist(pos,O);sun.push({k:'drive',time:clk,mins:roadMin(dh),km:roadKm(dh),to:on,home:true});clk+=roadMin(dh);
+  sun.push({k:'home',time:clk,text:'Home'});
   const dSat=dayWeather(ctx.wx,camp,6),dSun=dayWeather(ctx.wx,camp,0);
   const near=[];const seenN=new Set([camp.id]);acts.concat(ctx.pins.filter(p=>allowedPin(ctx,p)&&p.tab==='food'&&pdist(camp,p)<=40)).forEach(p=>{if(seenN.has(p.id))return;seenN.add(p.id);near.push({p:p,km:Math.round(pdist(camp,p))});});
-  near.sort((a,b)=>a.km-b.km);const nearby=near.slice(0,8);
+  near.sort((a,b)=>a.km-b.km);
+  const satRoute=chain.concat(dinner?[dinner]:[]);
   const res=[
-   {dow:6,type:'night',hero:camp,title:camp.name.replace(/ \(.*/,''),day:dSat,stops:sat,places:satPlaces,route:{origin:O,dest:camp,via:satPlaces.filter(p=>p!==camp)},ids:satPlaces.map(p=>p.id)},
+   {dow:6,type:'night',hero:camp,title:camp.name.replace(/ \(.*/,''),day:dSat,stops:sat,places:satPlaces,route:{origin:O,dest:camp,via:satRoute},ids:satPlaces.map(p=>p.id)},
    {dow:0,type:'night',hero:camp,title:'Camp to home',day:dSun,stops:sun,places:sunPlaces,route:{origin:camp,dest:O,via:sunPlaces},ids:sunPlaces.map(p=>p.id)}];
-  res.nearby=nearby;res.camp=camp;return res;
+  res.nearby=near.slice(0,8);res.camp=camp;return res;
 }
 function buildWeekend(ctx,seeds){
   const r0=mulberry32(seeds[0]),r1=mulberry32(seeds[1]);
@@ -606,7 +623,7 @@ function renderPlan(h,b){
   const pl=S.picks.plan,idx={};S.picks.items.forEach((e,i)=>idx[e.p.id]=i+1);
   const night=pl.mode==='night';
   h.innerHTML='<div class="hrow"><h2>Your weekend</h2><button class="btn a" id="reroll" aria-label="Plan a different weekend">'+ic('shuffle')+'Re-plan</button>'+(pl.days.length?'<button class="ib" id="sharep" aria-label="Copy plan to share">'+ic('share')+'</button>':'')+'<button class="ib" id="closep" aria-label="Back to browse">'+ic('x')+'</button></div>'+
-   '<div class="sub">'+(night?'Overnight camp, Saturday night':'One location and a dinner, '+(pl.days.length&&pl.days[0].dow===0?'Sunday':'Saturday')+' looks best')+', from and back to '+esc(originName()==='your location'?'your location':'Camden')+(S.free?' &middot; free only':'')+'</div>'+
+   '<div class="sub">'+(night?'Overnight camp, Saturday night':'A main stop, a quick stop and dinner, '+(pl.days.length&&pl.days[0].dow===0?'Sunday':'Saturday')+' looks best')+', from and back to '+esc(originName()==='your location'?'your location':'Camden')+(S.free?' &middot; free only':'')+'</div>'+
    (pl.days.length?'<div class="minis">'+S.picks.items.map((e,i)=>'<button data-f="'+e.p.id+'"><b>'+(i+1)+'</b>'+esc(e.p.name.replace(/ \(.*/,'').slice(0,22))+'</button>').join('')+'</div>':'');
   if(!pl.days.length){b.innerHTML='<div class="empty">'+(night?'No campsite fits. Turn Camping back on in the filter, or try Day trip.':'Nothing fits for a day trip. Check the filter and Free only. Campsites only appear in Overnight mode.')+'</div>'+wxNote();syncActive();return;}
   b.innerHTML=pl.days.map((d,di)=>{
@@ -817,7 +834,7 @@ function sharePicks(){
   const fb=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();ok?done():toast('Could not copy. Select and copy manually.');}catch(e){toast('Could not copy on this browser.');}};
   if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fb);else fb();
 }
-const APP_VERSION='2026-12-18 g';
+const APP_VERSION='2026-12-18 h';
 $('#refbtn').addEventListener('click',async()=>{
   toast('Getting the latest version (you have '+APP_VERSION+')…');
   $('#refbtn').classList.add('spin');
