@@ -136,7 +136,8 @@ ul.why li.bad::before{content:"!";background:color-mix(in srgb,var(--accent) 18%
 .hero{height:170px;border-radius:20px;margin:6px 0 12px;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 45%,var(--surface)));color:var(--pinink);position:relative}
 .hero svg{width:64px;height:64px;stroke-width:1.4;opacity:.9}
 .hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.hero span{position:absolute;left:12px;bottom:8px;font-size:11px;opacity:.85}
+.hero span,.hero a{position:absolute;left:12px;bottom:8px;font-size:11px;opacity:.85}
+.hero a{color:#fff;background:rgba(0,0,0,.55);padding:2px 8px;border-radius:99px;text-decoration:none;opacity:1}
 h3.sec{font:800 14px var(--head);margin:18px 0 6px;letter-spacing:.01em}
 dl.f{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}
 dl.f dt{color:var(--muted)}dl.f dd{margin:0}
@@ -776,7 +777,7 @@ function renderDetail(h,b){
   const days=S.wx&&S.wx.byId[p.id]?S.wx.byId[p.id].days:[];
   const lst=(t,a)=>a&&a.length?'<h3 class="sec">'+t+'</h3><ul class="l">'+a.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'';
   const near=p.near&&typeof p.near==='object'?Object.keys(p.near):[];
-  b.innerHTML='<div class="hero" style="--c:var(--'+p.cat+')">'+ic(ik(p))+(p.img?'<img alt="" referrerpolicy="no-referrer" src="'+esc(p.img)+'" onerror="this.remove()">':'')+'<span>No photo yet</span></div>'+
+  b.innerHTML='<div class="hero" style="--c:var(--'+p.cat+')" data-f="'+p.id+'">'+ic(ik(p))+(p.img?'<img alt="" referrerpolicy="no-referrer" src="'+esc(p.img)+'" onerror="this.remove()">':'')+(p.img?'':'<span>No photo yet</span>')+'</div>'+
    '<p class="sum">'+esc(p.sum)+'</p>'+
    (e?'<div class="sub">About '+fmtDur(e.mins)+' from '+esc(originName())+' (approx)</div>':'<div class="sub">No coordinates yet, so not scored</div>')+
    (days.length?'<h3 class="sec">This weekend'+(S.wx.source==='est'?' (offline estimate)':'')+'</h3><div class="dwx">'+days.map(d=>'<div>'+dayLine(d)+'</div>').join('')+'</div>':'')+
@@ -845,6 +846,54 @@ function mk(p){
   const w=document.createElement('div');w.appendChild(el);w.setAttribute('aria-label',p.name);
   return el;
 }
+
+/* Photos: looked up on Wikipedia (free images) and cached on the phone */
+const PHK='adventurePhotos_v1';let PH={};try{PH=JSON.parse(localStorage.getItem(PHK)||'{}')||{};}catch(e){PH={};}
+function savePH(){try{localStorage.setItem(PHK,JSON.stringify(PH));}catch(e){}}
+let phQ=Promise.resolve();
+function phNames(p){
+  let n=p.name.replace(/\(.*?\)/g,' ').replace(/\b(SCA|NP|NR|State Conservation Area|National Park|Campground|Camping Area|Camp Ground|Camp)\b/gi,' ').replace(/\s+/g,' ').trim();
+  const a=[n],m=n.replace(/\b(Track|Walk|Trail|Loop|Lookout|Beach|Pool|Pools)$/i,'').trim();
+  if(m&&m!==n)a.push(m);return a.filter(Boolean);
+}
+async function phLookup(p){
+  for(const q of phNames(p)){
+    let r;try{r=await (await fetch('https://en.wikipedia.org/w/rest.php/v1/search/title?limit=3&q='+encodeURIComponent(q))).json();}catch(e){return undefined;}
+    for(const pg of (r.pages||[])){
+      let d;try{d=await (await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(pg.key))).json();}catch(e){continue;}
+      if(!d||!d.thumbnail||!d.coordinates)continue;
+      if(hav(p.lat,p.lon,d.coordinates.lat,d.coordinates.lon)>25)continue;
+      return {u:d.thumbnail.source,t:(d.content_urls&&d.content_urls.desktop&&d.content_urls.desktop.page)||''};
+    }
+  }
+  return null;
+}
+function phApply(el,id,v){
+  if(!v||!el.isConnected||el.querySelector('img'))return;
+  const big=v.u.replace(/\/(\d+)px-/,'/640px-');
+  const im=document.createElement('img');im.alt='';im.referrerPolicy='no-referrer';im.src=big;
+  im.onerror=()=>{if(im.src!==v.u)im.src=v.u;else im.remove();};
+  el.appendChild(im);
+  if(el.classList.contains('hero')){const sp=el.querySelector('span');if(sp)sp.remove();if(v.t){const a=document.createElement('a');a.href=v.t;a.target='_blank';a.rel='noopener';a.textContent='Photo: Wikipedia';el.appendChild(a);}}
+}
+function phWant(p){return p&&p.lat!=null&&!p.img&&(p.tab==='hikes'||p.tab==='beaches'||p.tab==='camping');}
+function hydratePhotos(){
+  document.querySelectorAll('#sbody [data-f].cthumb,#sbody .hero[data-f]').forEach(el=>{
+    if(el.dataset.ph||el.querySelector('img'))return;
+    const id=el.dataset.f,p=byId[id];if(!phWant(p))return;
+    el.dataset.ph='1';
+    const c=PH[id];
+    if(c&&c.u){phApply(el,id,c);return;}
+    if(c===0||(c&&c.n&&Date.now()-c.n<30*864e5))return;
+    phQ=phQ.then(async()=>{
+      const v=await phLookup(p);
+      if(v===undefined)return;
+      PH[id]=v||{n:Date.now()};savePH();
+      if(v)phApply(el,id,v);
+    });
+  });
+}
+try{new MutationObserver(()=>hydratePhotos()).observe(document.getElementById('sbody'),{childList:true,subtree:true});}catch(e){}
 function updPinFav(id){if(markers[id])markers[id].el.classList.toggle('faved',S.favs.has(id));}
 function updPinVisited(id){if(markers[id])markers[id].el.classList.toggle('visited',S.visited.has(id));}
 function applyLayers(){Object.keys(markers).forEach(id=>{markers[id].el.parentNode.style.display=(S.layers[byId[id].cat]&&(!S.free||isFree(byId[id]))&&(!S.favOnly||S.favs.has(id)))?'':'none';});}
@@ -918,7 +967,7 @@ function sharePicks(){
   const fb=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();ok?done():toast('Could not copy. Select and copy manually.');}catch(e){toast('Could not copy on this browser.');}};
   if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fb);else fb();
 }
-const APP_VERSION='2026-12-21 b';
+const APP_VERSION='2026-12-21 c';
 $('#refbtn').addEventListener('click',async()=>{
   toast('Getting the latest version (you have '+APP_VERSION+')…');
   $('#refbtn').classList.add('spin');
