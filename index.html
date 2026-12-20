@@ -53,7 +53,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;str
 .fopt[data-solo=true]{outline:2px solid var(--c);outline-offset:-2px}
 /* CTA */
 #fab{position:fixed;left:0;right:0;bottom:max(26px,env(safe-area-inset-bottom));z-index:6;display:flex;justify-content:center;pointer-events:none;transition:opacity .2s,transform .25s}
-#go{pointer-events:auto;display:inline-flex;align-items:center;gap:10px;min-height:64px;padding:0 28px 0 22px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-family:var(--head);font-weight:800;font-size:19px;letter-spacing:-.01em;box-shadow:0 10px 30px rgba(229,72,77,.45),0 2px 6px rgba(0,0,0,.2)}
+#go{pointer-events:auto;display:inline-flex;align-items:center;gap:10px;min-height:64px;padding:0 28px 0 22px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-family:var(--head);font-weight:800;font-size:19px;letter-spacing:-.01em;box-shadow:0 10px 30px rgba(242,183,5,.55),0 2px 6px rgba(0,0,0,.2)}
 #go svg{width:26px;height:26px;stroke-width:2}
 #go:active{transform:scale(.97)}
 #rtools{position:fixed;right:12px;bottom:max(104px,calc(env(safe-area-inset-bottom) + 94px));z-index:5;display:flex;flex-direction:column;gap:8px}
@@ -918,7 +918,7 @@ function sharePicks(){
   const fb=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();ok?done():toast('Could not copy. Select and copy manually.');}catch(e){toast('Could not copy on this browser.');}};
   if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fb);else fb();
 }
-const APP_VERSION='2026-12-21 a';
+const APP_VERSION='2026-12-21 b';
 $('#refbtn').addEventListener('click',async()=>{
   toast('Getting the latest version (you have '+APP_VERSION+')…');
   $('#refbtn').classList.add('spin');
