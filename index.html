@@ -179,7 +179,7 @@ body.bpeek #go{pointer-events:auto}
 .lowz .pin:not(.pick):not(.act){width:13px;height:13px;border-width:2px;transform:translateY(50%);box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .lowz .pin:not(.pick):not(.act)::before{inset:-16px}
 .lowz .pin:not(.pick):not(.act)::after,.lowz .pin:not(.pick):not(.act)>svg,.lowz .pin:not(.pick):not(.act) .vis,.lowz .pin:not(.pick):not(.act) .rk{display:none}
-.lowz .pin.visited:not(.pick):not(.act){opacity:.75}
+.lowz .pin.visited:not(.pub):not(.pick):not(.act){opacity:.75}
 .you{width:16px;height:16px;border-radius:50%;background:var(--you);border:3px solid #fff;box-shadow:0 0 0 6px rgba(22,163,74,.25)}
 .you .homel{content:"";}
 .bsearch{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 6px 0 12px;border-radius:14px;background:var(--s2);border:1.5px solid var(--line)}
@@ -841,7 +841,7 @@ function openDetail(id,keep){S.detail=id;S.view='detail';S.active=id;render();sy
 })();
 /* markers */
 function mk(p){
-  const el=document.createElement('div');el.className='pin';el.style.setProperty('--c','var(--'+p.cat+')');el.setAttribute('role','button');el.setAttribute('aria-label',p.name);el.tabIndex=0;
+  const el=document.createElement('div');el.className='pin'+(p.tab==='resch'?' pub':'');el.style.setProperty('--c','var(--'+p.cat+')');el.setAttribute('role','button');el.setAttribute('aria-label',p.name);el.tabIndex=0;
   el.innerHTML=ic(ik(p))+'<span class="rk"></span><span class="vis">'+ic('check')+'</span><span class="fv">'+ic('starOn')+'</span>';
   if(S.favs.has(p.id))el.classList.add('faved');
   if(S.visited.has(p.id))el.classList.add('visited');
@@ -972,7 +972,7 @@ function sharePicks(){
   const fb=()=>{try{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();ok?done():toast('Could not copy. Select and copy manually.');}catch(e){toast('Could not copy on this browser.');}};
   if(navigator.clipboard&&navigator.clipboard.writeText&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fb);else fb();
 }
-const APP_VERSION='2026-12-21 f';
+const APP_VERSION='2026-12-21 g';
 $('#refbtn').addEventListener('click',async()=>{
   toast('Getting the latest version (you have '+APP_VERSION+')…');
   $('#refbtn').classList.add('spin');
